@@ -16,14 +16,16 @@
 """Generate the command database used by the suanPan VS Code extension.
 
 The suanPan C++ source code is the single source of truth. This script extracts
-the first-level commands from ``Toolbox/command.cpp`` and the second-level type
-keywords from the unified ``TokenRegistry`` dispatch tables of the parser
-files. Keywords that share the identical factory expression are emitted as
-aliases; the registry itself is the authority, so no ``is_equal`` heuristics or
-hand-maintained alias lists are involved.
+the first-level commands from the ``TokenRegistry`` in ``process_command()``
+and the second-level type keywords from the unified ``TokenRegistry`` dispatch
+tables of the parser files. Keywords that share the identical factory
+expression are emitted as aliases; the registry itself is the authority, so no
+``is_equal`` heuristics or hand-maintained type lists are involved.
 
-A few commands (``set`` and ``initial``) still use the legacy ``is_equal``
-chains and are read with the fallback extractor.
+The first-level registry lists every spelling separately, so the old
+``is_equal_any(command_id, ...)`` groups are recovered from ``COMMAND_ALIASES``.
+``set`` and ``initial`` still use legacy ``is_equal`` chains for their *type*
+keywords and are read with the fallback extractor.
 
 Coded section commands (``EU2D``, ``NZ2D``, ``US2DA``, ...) additionally accept
 a designation before the tag.  Their designation tables are read from
@@ -48,13 +50,44 @@ from pathlib import Path
 
 from suanpan_parser import (
     REGISTRY_FUNCTIONS,
+    function_body,
     grouped_registry,
     read_section_designations,
     registry_entries,
+    registry_pairs,
 )
+
+# Signature of the function-local static registry added to ``process_command``.
+COMMAND_REGISTRY = "command_registry()"
 
 # Factories whose logical category is not the suffix of ``create_new_*``.
 CATEGORY_OVERRIDES = {"create_new_external_module": "import"}
+
+# Upstream flattened the ``is_equal_any(command_id, ...)`` chains into separate
+# registry entries, so the canonical spelling of an alias group is no longer
+# visible in the C++ source.  Keep the groups here to preserve the editor's
+# command identity; every other spelling remains an independent command even
+# when it shares a handler (``cload``/``load``, ``fix``/``constraint``, ...).
+COMMAND_ALIASES: dict[str, list[str]] = {
+    "exit": ["quit"],
+    "var": ["variable"],
+    "analyze": ["analyse"],
+    "terminal": ["t"],
+    "embed2d": ["embed3d"],
+    "finiterestitutionwall": ["finiterestitutionwallpenalty"],
+    "finiterigidwall": ["finiterigidwallpenalty"],
+    "maxforce2d": ["maxforce3d"],
+    "maxgap2d": ["maxgap3d"],
+    "mingap2d": ["mingap3d"],
+    "moleculardynamics2d": [
+        "moleculardynamics3d",
+        "particlecollision2d",
+        "particlecollision3d",
+    ],
+    "restitutionwall": ["restitutionwallpenalty"],
+    "rigidwall": ["rigidwallpenalty"],
+    "sleeve2d": ["sleeve3d"],
+}
 
 # First string token of a legacy dispatch, e.g. ``std::string property_id;
 # if(!get_input(command, property_id))``.
@@ -119,90 +152,84 @@ def extract_symbols(text: str, var: str) -> list[list[str]]:
     return ordered
 
 
-def parse_first_level_commands(source: Path) -> dict[str, dict]:
-    text = (source / "Toolbox/command.cpp").read_text()
+def handler_factory(text: str, value: str) -> str | None:
+    """Resolve the C++ factory called by a first-level registry handler.
 
+    Registry values are inline lambdas or the name of one of the small
+    ``*_handler`` helpers of ``command.cpp``. The named helpers call the
+    factory in their own body, for example ``group_handler`` calls
+    ``create_new_group``.
+    """
+    factory = FACTORY_CALL.search(value)
+    if factory:
+        return factory.group(1)
+
+    name = value.strip()
+    if re.fullmatch(r"[A-Za-z_]\w*", name):
+        factory = FACTORY_CALL.search(function_body(text, f"void {name}("))
+        if factory:
+            return factory.group(1)
+    return None
+
+
+def parse_first_level(text: str) -> dict[str, dict]:
+    """Read the first-level commands from ``process_command``'s registry."""
     descriptions: dict[str, str] = {}
     for m in re.finditer(r'suanpan_info\(format,\s*"([^"]+)",\s*"([^"]+)"\)', text):
         for name in re.split(r"[|/]", m.group(1)):
             descriptions[name.strip()] = m.group(2)
 
-    process = function_region(text, "int process_command(")
-
-    # Resolve short lambdas such as ``auto group_handler = [&] { ... return create_new_group(...)``.
-    handlers: dict[str, str] = {}
-    for m in re.finditer(r"auto\s+(\w+)\s*=\s*\[&\][^{]*\{(.*?)\}", process, re.DOTALL):
-        called = re.search(r"return\s+(create_new_\w+)\(", m.group(2))
-        if called:
-            handlers[m.group(1)] = called.group(1)
-
-    comparisons: list[tuple[int, list[str]]] = []
-    for m in re.finditer(r"is_equal(_any)?\(\s*command_id\s*,\s*([^)]*)\)", process):
-        names = QUOTED.findall(m.group(2))
-        if names:
-            comparisons.append((m.start(), names))
-    comparisons.sort(key=lambda x: x[0])
-
     commands: dict[str, dict] = {}
-    groups: list[list[str]] = []
-    for index, (position, names) in enumerate(comparisons):
-        if len(names) > 1:
-            groups.append(names)
-        # Each dispatch is a single statement. Stop at the end of the line so
-        # that lambdas declared for the *next* command family are not mistaken
-        # for this command's factory.
-        line_end = process.find("\n", position)
-        if line_end < 0:
-            line_end = len(process)
-        next_position = (
-            comparisons[index + 1][0] if index + 1 < len(comparisons) else len(process)
-        )
-        end = min(line_end, next_position)
-        segment = process[position:end]
-        factory = FACTORY_CALL.search(segment)
-        callee = factory.group(1) if factory else None
-        if callee is None:
-            handler = re.search(r"return\s+(\w+)\s*\(\s*\)", segment)
-            if handler:
-                callee = handlers.get(handler.group(1))
-        category = category_from_factory(callee)
-        for name in names:
-            entry = commands.setdefault(
-                name.lower(),
-                {
-                    "name": name,
-                    "aliases": [],
-                    "category": category,
-                    "summary": "",
-                    "factory": callee,
-                },
-            )
-            if category and not entry["category"]:
-                entry["category"] = category
+    for keyword, value in registry_pairs(text, COMMAND_REGISTRY):
+        key = keyword.lower()
+        if key in commands:
+            raise SystemExit(f"duplicate first-level command {keyword!r}")
+        callee = handler_factory(text, value)
+        commands[key] = {
+            "name": keyword,
+            "aliases": [],
+            "category": category_from_factory(callee),
+            "summary": "",
+            "factory": callee,
+        }
 
-    # `is_equal_any(command_id, "a", "b")` makes `b` an alias of `a`.
-    for group in groups:
-        canonical = commands.get(group[0].lower())
-        if canonical is None:
-            continue
-        for name in group[1:]:
-            alias = commands.get(name.lower())
-            if alias is None or alias is canonical:
-                continue
-            if not canonical["category"]:
-                canonical["category"] = alias["category"]
-            if not canonical["factory"]:
-                canonical["factory"] = alias["factory"]
-            if not canonical["summary"]:
-                canonical["summary"] = alias["summary"]
-            canonical["aliases"].append(alias["name"])
-            if alias["name"].lower() != group[0].lower():
-                commands.pop(name.lower(), None)
+    # The registry lists every spelling separately, so the old alias groups
+    # have to be restored explicitly to keep canonical command identity.
+    for canonical, aliases in COMMAND_ALIASES.items():
+        entry = commands.get(canonical.lower())
+        if entry is None:
+            raise SystemExit(
+                f"canonical command {canonical!r} missing from process_command registry"
+            )
+        for alias in aliases:
+            other = commands.get(alias.lower())
+            if other is None:
+                raise SystemExit(
+                    f"alias {alias!r} of {canonical!r} missing from process_command registry"
+                )
+            if not entry["category"]:
+                entry["category"] = other["category"]
+            if not entry["factory"]:
+                entry["factory"] = other["factory"]
+            if not entry["summary"]:
+                entry["summary"] = other["summary"]
+            entry["aliases"].append(other["name"])
+            commands.pop(alias.lower(), None)
 
     for name, entry in commands.items():
         entry["aliases"] = [a for a in entry["aliases"] if a.lower() != name]
         entry["summary"] = descriptions.get(name, entry["summary"])
     return commands
+
+
+def parse_first_level_commands(source: Path) -> dict[str, dict]:
+    """Read the first-level commands from a suanPan checkout."""
+    text = (source / "Toolbox/command.cpp").read_text()
+    if not function_body(text, COMMAND_REGISTRY):
+        raise SystemExit(
+            f"no process_command registry found in {source / 'Toolbox/command.cpp'}"
+        )
+    return parse_first_level(text)
 
 
 def parse_registry_types(source: Path, category: str) -> list[dict]:

@@ -57,18 +57,22 @@ data/database.json          syntaxes/*.json (argument templates, snippets)
 parser dispatch tables (`Element/ElementParser.cpp`, `Material/MaterialParser.cpp`,
 ...). It extracts
 
-* first-level commands,
+* first-level commands and their handler factories from the static
+  `TokenRegistry` in `process_command()`; keywords sharing a handler stay
+  separate commands, and the old `is_equal_any` alias groups are restored from
+  `COMMAND_ALIASES`,
 * descriptions from `print_command()`,
 * second-level type keywords from the `TokenRegistry` initializer lists used
   by the `create_new_*` and `dispatch_new_recorder` factories; keywords that
   name the same factory expression become aliases of the first spelling,
 * the suanPan version from `Toolbox/command.h`.
 
-`set` and `initial` have not migrated to `TokenRegistry` yet; the generator
-detects their first string token and reads the legacy `is_equal` chains in
-`Toolbox/command.cpp`.
-The shared registry reader lives in `scripts/suanpan_parser.py`; the Python
-generator (`python/tools/generate.py`) uses the same reader.
+`set` and `initial` have not migrated to `TokenRegistry` for their *type*
+keywords yet; the generator detects their first string token and reads the
+legacy `is_equal` chains in `Toolbox/command.cpp`.
+The shared registry reader lives in `scripts/suanpan_parser.py`; both this
+database generator and the Python generator (`python/tools/generate.py`) use
+it.
 
 The reader also reports how the object tag is consumed. Since suanPan #410
 most dispatchers read the tag before dispatch and pass it to the handler,

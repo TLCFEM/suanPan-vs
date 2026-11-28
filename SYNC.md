@@ -91,13 +91,18 @@ Notes:
 
 - A duplicate keyword is a hard error in the generator. Do not work around it
   by editing the JSON; inspect the upstream registry or the reader.
-- Categories come from the `create_new_*` factory name; add a divergent name to
-  `CATEGORY_OVERRIDES` in `scripts/generate_database.py`. If the command
-  category is new to the editor, also update `TYPED_CATEGORIES` in
-  `src/core/database.ts`.
-- Legacy `is_equal` dispatchers are detected from the handler body, so a command
-  that migrates to `TokenRegistry` is picked up by the registry path
-  automatically.
+- First-level commands come from the static `TokenRegistry` in
+  `process_command()`. The registry lists every spelling separately, so aliases
+  of the former `is_equal_any(command_id, ...)` groups must be kept in
+  `COMMAND_ALIASES` in `scripts/generate_database.py`; the generator fails if a
+  group's canonical or alias spelling disappears upstream.
+- Categories come from the `create_new_*` factory name (including named handler
+  helpers); add a divergent name to `CATEGORY_OVERRIDES` in
+  `scripts/generate_database.py`. If the command category is new to the editor,
+  also update `TYPED_CATEGORIES` in `src/core/database.ts`.
+- Legacy `is_equal` dispatchers are detected from the handler body, so a *type*
+  dispatcher that migrates to `TokenRegistry` is picked up by the registry path
+  automatically. This still applies to the `set` and `initial` type keywords.
 - Coded-section designations and each container's lookup order are read from the
   `TokenRegistry<vec>` tables and section handlers. Inspect them with:
 
@@ -171,8 +176,8 @@ database changes:
   template/documentation is useful; the accepted designation names themselves
   come from the C++ tables, so a missing shape snippet does not disable
   completion,
-- `SECTION_PROTOTYPES` in `src/core/database.ts` when a new adjusted coded
-  section should reuse a nominal container's template.
+- `designationPrototype()` in `src/core/database.ts` when a new adjusted coded
+  section should reuse a nominal container's snippet template.
 
 `data/database.json` copies snippet descriptions into type summaries, so
 rerun `scripts/generate_database.py` after editing snippet descriptions. The
@@ -205,6 +210,9 @@ and are not part of the VS Code runtime. Do not commit their output here.
 - Keep `python/tests/test_parser_metadata.py` aligned with the current
   dispatcher layout; `test_current_suanpan_layout` fails when upstream moves
   tag extraction between dispatcher and handler.
+- `python/tests/test_database_generator.py` covers the first-level
+  `process_command` registry; update it when the handler layout or alias groups
+  change.
 - Add a `CHANGELOG.md` entry under `Unreleased`, naming the suanPan version and
   highlighting user-visible grammar/API changes.
 - Update `docs/DESIGN.md` and `python/README.md` if the generation pipeline or
@@ -276,10 +284,12 @@ unrelated fixes should go to separate branches.
 | Symptom | Likely cause / action |
 | --- | --- |
 | `duplicate <category> keyword` | Upstream registry really contains a conflicting spelling, or the reader mis-parsed the table. Inspect `scripts/suanpan_parser.py` output; do not edit `database.json`. |
+| `no process_command registry found` | Upstream renamed/moved the first-level registry. Update `COMMAND_REGISTRY` in `scripts/generate_database.py`. |
+| `canonical/alias ... missing from process_command registry` | Update `COMMAND_ALIASES` in `scripts/generate_database.py` to the new alias groups, then regenerate. |
 | Python generator reports `(no spec entry)` | Add the layout to the matching YAML spec or implement a special class. |
 | Python generator reports `(flag options)` | The handler has option flags the generic exporter cannot express; add a special or extend the generator. |
 | `test_grammar_keywords_match_the_database` fails | Update the corresponding alternation in `syntaxes/syntax.json`. |
-| `test_grammar_covers_every_coded_section_container` fails | Add/remove the container in the coded-section grammar pattern and check `SECTION_PROTOTYPES`. |
+| `test_grammar_covers_every_coded_section_container` fails | Add/remove the container in the coded-section grammar pattern and check `designationPrototype()` in `src/core/database.ts`. |
 | `test_current_suanpan_layout` fails | Tag ownership changed upstream. Update the expectation, generated headers, docs and tests. |
 | Designations are missing from completion | Run `scripts/suanpan_parser.py --designations`; check the reader and the container-to-table mapping. |
 | `generate.py --check` reports stale files | Regenerate; never hand-edit `_generated.py`. |

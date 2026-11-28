@@ -33,9 +33,11 @@ list:
 
 The registry is the authoritative list of accepted keywords, their aliases
 (keywords sharing the identical factory expression) and the C++ handler that
-parses the remaining tokens.  Both the VS Code database generator and the
+parses the remaining tokens. Both the VS Code database generator and the
 Python class generator consume this module, so neither has to infer dispatch
-from ``is_equal`` chains or hand-maintained temporary files.
+from ``is_equal`` chains or hand-maintained temporary files. The same
+``registry_pairs()`` reader also handles the static ``TokenRegistry`` in
+``process_command()``, whose values are first-level command handlers.
 
 Since suanPan #410 the dispatchers read the object tag before dispatch and pass
 it to the handler, which changes the registry value type to
