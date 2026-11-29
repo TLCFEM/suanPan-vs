@@ -166,7 +166,7 @@
   "engines": {
     "vscode": "^1.125.0"
   },
-  "icon": "images/suanPan-ua.png",
+  "icon": "images/suanPan.png",
   "main": "./out/extension.js",
   "name": "suanpan",
   "overrides": {
