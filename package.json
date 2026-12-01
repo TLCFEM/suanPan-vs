@@ -151,27 +151,24 @@
   "description": "Syntax highlighting and autocompletion for suanPan models",
   "devDependencies": {
     "@types/mocha": "^10.0.10",
-    "@types/node": "^26.1.2",
-    "@types/vscode": "^1.125.0",
-    "@typescript-eslint/eslint-plugin": "^8.66.0",
-    "@typescript-eslint/parser": "^8.66.0",
+    "@types/node": "^26.6.11",
+    "@types/vscode": "^1.146.0",
+    "@typescript-eslint/eslint-plugin": "^8.74.0",
+    "@typescript-eslint/parser": "^8.74.0",
     "@vscode/test-electron": "^3.1.0",
-    "@vscode/vsce": "^3.9.2",
-    "eslint": "^10.8.0",
-    "glob": "^13.0.6",
-    "mocha": "^11.8.0",
-    "typescript": "^6.0.3"
+    "@vscode/vsce": "^4.1.1",
+    "eslint": "^10.16.0",
+    "glob": "^15.0.0",
+    "mocha": "^12.0.3",
+    "typescript": "^7.0.2"
   },
   "displayName": "suanPan",
   "engines": {
-    "vscode": "^1.125.0"
+    "vscode": "^1.146.0"
   },
   "icon": "images/suanPan.png",
   "main": "./out/extension.js",
   "name": "suanpan",
-  "overrides": {
-    "css-what": "6.1.0"
-  },
   "pricing": "Free",
   "publisher": "tlc",
   "repository": {
