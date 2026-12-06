@@ -10,7 +10,8 @@
 6. drop the removed `QuadraticFEAST` keyword from the database, grammar, Python API and tests, and align `FEAST` with the four-argument C++ handler,
 7. derive command categories, legacy type keywords, coded-section designation tables and snippet discovery from the C++ source instead of hardcoded tables,
 8. share the positional exporter across generated families, derive editor metadata from the database, and remove duplicated and dead code,
-9. sync the command database with suanPan 4.4.0 and read first-level commands from the static `TokenRegistry` in `process_command()` instead of the removed `is_equal` chain.
+9. sync the command database with suanPan 4.4.0 and read first-level commands from the static `TokenRegistry` in `process_command()` instead of the removed `is_equal` chain,
+10. add the `JP` element coloring algorithm to the `set color_model` snippet and grammar.
 
 ## v0.2.1
 

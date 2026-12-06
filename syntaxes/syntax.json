@@ -758,7 +758,7 @@
               "name": "variable"
             }
           },
-          "match": "(?i)\\bWP|MIS|LAPACK|SPIKE|SUPERLU|LIS|MUMPS|CUDA|MAGMA|PARDISO|FGMRES|DOUBLE|FULL|SINGLE|MIXED|\\$\\S+\\b"
+          "match": "(?i)\\bWP|MIS|JP|LAPACK|SPIKE|SUPERLU|LIS|MUMPS|CUDA|MAGMA|PARDISO|FGMRES|DOUBLE|FULL|SINGLE|MIXED|\\$\\S+\\b"
         },
         {
           "captures": {
