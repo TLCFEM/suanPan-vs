@@ -26,6 +26,7 @@ from suanpan.constraint import (
     RestitutionWallPenalty,
     RigidWallPenalty,
     StrainEnergyEvolution,
+    UniformDisplacement,
 )
 
 
@@ -98,6 +99,20 @@ class TestMPC:
     def test_single_dof_triples(self):
         with pytest.raises(Exception):
             MPCNode(node=1, dof="E", weight=0.5)
+
+
+class TestUniformDisplacement:
+    def test_uniform_displacement(self):
+        obj = UniformDisplacement(tag=4, dof="U1", node_tags=[1, 2, 5])
+        assert obj.to_commands() == ["constraint UniformDisp 4 U1 1 2 5"]
+
+    def test_requires_at_least_two_nodes(self):
+        with pytest.raises(Exception):
+            UniformDisplacement(tag=4, dof="U1", node_tags=[1])
+
+    def test_single_dof_required(self):
+        with pytest.raises(Exception):
+            UniformDisplacement(tag=4, dof="E", node_tags=[1, 2])
 
 
 class TestWalls:

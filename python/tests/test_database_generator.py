@@ -113,6 +113,8 @@ def test_reads_upstream_process_command_registry():
     assert commands["var"]["aliases"] == ["variable"]
     assert commands["element"]["category"] == "element"
     assert commands["fix"]["category"] == "constraint"
+    assert commands["uniformdisp"]["category"] == "constraint"
+    assert commands["uniformdisplacement"]["category"] == "constraint"
     assert commands["nodegroup"]["category"] == "group"
     assert commands["hdf5recorder"]["category"] == "recorder"
     assert "analyse" not in commands

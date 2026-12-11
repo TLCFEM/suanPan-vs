@@ -806,7 +806,7 @@
               "name": "variable"
             }
           },
-          "match": "(?i)^(?:(constraint)\\s+)?(embed2d|embed3d|finiterestitutionwall|finiterestitutionwallpenalty|finiterigidwall|finiterigidwallpenalty|finiterigidwallmultiplier|fixedlength2d|r2d2|fixedlength3d|r3d2|linearspring2d|ljpotential2d|maximumforce2d|maxforce2d|maximumforce3d|maxforce3d|maximumgap2d|maxgap2d|maximumgap3d|maxgap3d|minimumgap2d|mingap2d|minimumgap3d|mingap3d|mpc|nodefacet|nodeline|moleculardynamics2d|moleculardynamics3d|particlecollision2d|particlecollision3d|restitutionwall|restitutionwallpenalty|rigidwall|rigidwallpenalty|rigidwallmultiplier|sleeve2d|sleeve3d|\\$\\S+)\\s+(\\d+)\\b"
+          "match": "(?i)^(?:(constraint)\\s+)?(embed2d|embed3d|finiterestitutionwall|finiterestitutionwallpenalty|finiterigidwall|finiterigidwallpenalty|finiterigidwallmultiplier|fixedlength2d|r2d2|fixedlength3d|r3d2|linearspring2d|ljpotential2d|maximumforce2d|maxforce2d|maximumforce3d|maxforce3d|maximumgap2d|maxgap2d|maximumgap3d|maxgap3d|minimumgap2d|mingap2d|minimumgap3d|mingap3d|mpc|nodefacet|nodeline|moleculardynamics2d|moleculardynamics3d|particlecollision2d|particlecollision3d|restitutionwall|restitutionwallpenalty|rigidwall|rigidwallpenalty|rigidwallmultiplier|sleeve2d|sleeve3d|uniformdisp|uniformdisplacement|\\$\\S+)\\s+(\\d+)\\b"
         },
         {
           "captures": {

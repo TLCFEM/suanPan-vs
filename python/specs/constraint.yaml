@@ -386,6 +386,17 @@ constraints:
     rest: null
     notes: 'Enforces a gap range between two nodes in 3D.'
 
+  - keyword: UniformDisp
+    aliases: [UniformDisplacement]
+    cpp: UniformDisplacement
+    params:
+      - {name: tag, type: int, req: true}
+      - {name: dof, type: dof, req: true}
+      - {name: node_tags, type: int_list, req: true}
+    flags: []
+    rest: 'At least two node tags; all nodes share the given dof.'
+    notes: 'Rejects dof tokens that expand to more than one dof (new_uniformdisplacement).'
+
 criteria:
   # Shared preamble: criterion type keyword, then tag. Unknown criterion types
   # fall into the displacement/resistance branch, consume node/dof/limit, match

@@ -66,6 +66,7 @@ __all__ = [
     "Sleeve2D",
     "Sleeve3D",
     "StrainEnergyEvolution",
+    "UniformDisplacement",
 ]
 
 
@@ -471,6 +472,41 @@ class Sleeve3D(Sleeve2D):
 
     keyword = "Sleeve3D"
     summary = "gap range sleeve between two nodes in 3D"
+
+
+class UniformDisplacement(Constraint):
+    """``constraint UniformDisp <tag> <dof> <node_i> <node_j> ...``.
+
+    C++ ``UniformDisplacement``: all listed nodes share the same
+    displacement on one dof.
+    """
+
+    keyword = "UniformDisp"
+    aliases = ("UniformDisplacement",)
+    summary = "uniform displacement over multiple nodes"
+
+    dof: DofToken = Field(description="dof identifier (single dof)")
+    node_tags: IntList = Field(description="at least two node tags")
+
+    @field_validator("dof")
+    @classmethod
+    def _check_single(cls, value: str) -> str:
+        pool = parse_dof(value)
+        if len(pool) != 1:
+            raise ValueError(f"dof {value!r} must expand to exactly one dof")
+        return value
+
+    @field_validator("node_tags")
+    @classmethod
+    def _check_count(cls, value: IntList) -> IntList:
+        if len(value) < 2:
+            raise ValueError("UniformDisp requires at least two node tags")
+        return value
+
+    def to_commands(self) -> list[str]:
+        parts = ["constraint", self.keyword, *format_value(self.tag), self.dof]
+        parts += format_value(self.node_tags)
+        return [" ".join(parts)]
 
 
 class MPCNode(BaseModel):

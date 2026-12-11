@@ -1,5 +1,5 @@
 {
- "version": "4.4.0",
+ "version": "4.4.1",
  "commands": [
   {
    "name": "acceleration",
@@ -335,6 +335,14 @@
      "aliases": [],
      "factory": "new_sleeve<3u>",
      "summary": "3d sleeve constraint"
+    },
+    {
+     "name": "UniformDisp",
+     "aliases": [
+      "UniformDisplacement"
+     ],
+     "factory": "new_uniformdisplacement",
+     "summary": "uniform displacement over multiple nodes"
     }
    ]
   },
@@ -3634,6 +3642,18 @@
    ],
    "category": null,
    "summary": "execute commands in terminal"
+  },
+  {
+   "name": "uniformdisp",
+   "aliases": [],
+   "category": "constraint",
+   "summary": "uniform displacement over multiple nodes"
+  },
+  {
+   "name": "uniformdisplacement",
+   "aliases": [],
+   "category": "constraint",
+   "summary": ""
   },
   {
    "name": "upsampling",
