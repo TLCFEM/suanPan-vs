@@ -1,5 +1,5 @@
 {
- "version": "4.4.0",
+ "version": "4.4.1",
  "commands": [
   {
    "name": "acceleration",
@@ -207,6 +207,14 @@
      "summary": "boundary condition"
     },
     {
+     "name": "GroupUniformDisp",
+     "aliases": [
+      "GroupUniformDisplacement"
+     ],
+     "factory": "new_uniformdisplacement<true>",
+     "summary": "uniform displacement constraint over node groups"
+    },
+    {
      "name": "LinearSpring2D",
      "aliases": [],
      "factory": "new_linearspring"
@@ -335,6 +343,14 @@
      "aliases": [],
      "factory": "new_sleeve<3u>",
      "summary": "3d sleeve constraint"
+    },
+    {
+     "name": "UniformDisp",
+     "aliases": [
+      "UniformDisplacement"
+     ],
+     "factory": "new_uniformdisplacement<false>",
+     "summary": "uniform displacement constraint"
     }
    ]
   },
@@ -1444,6 +1460,18 @@
    "aliases": [],
    "category": "load",
    "summary": ""
+  },
+  {
+   "name": "groupuniformdisp",
+   "aliases": [],
+   "category": "constraint",
+   "summary": "uniform displacement constraint over node groups"
+  },
+  {
+   "name": "groupuniformdisplacement",
+   "aliases": [],
+   "category": "constraint",
+   "summary": "uniform displacement constraint over node groups"
   },
   {
    "name": "hdf5recorder",
@@ -3634,6 +3662,18 @@
    ],
    "category": null,
    "summary": "execute commands in terminal"
+  },
+  {
+   "name": "uniformdisp",
+   "aliases": [],
+   "category": "constraint",
+   "summary": "uniform displacement constraint"
+  },
+  {
+   "name": "uniformdisplacement",
+   "aliases": [],
+   "category": "constraint",
+   "summary": "uniform displacement constraint"
   },
   {
    "name": "upsampling",

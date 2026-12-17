@@ -12,6 +12,8 @@ from suanpan.constraint import (
     FixedLength2D,
     FixedParticle,
     GroupPenaltyBC,
+    GroupUniformDisp,
+    GroupUniformDisplacement,
     Hertzian,
     LogicCriteriaAll,
     LogicCriteriaAny,
@@ -26,6 +28,8 @@ from suanpan.constraint import (
     RestitutionWallPenalty,
     RigidWallPenalty,
     StrainEnergyEvolution,
+    UniformDisp,
+    UniformDisplacement,
 )
 
 
@@ -73,6 +77,30 @@ class TestEmbedFixedLength:
         assert FixedLength2D(tag=10, node_i=1, node_j=2).to_commands() == [
             "constraint FixedLength2D 10 1 2"
         ]
+
+
+class TestUniformDisplacement:
+    def test_uniform_displacement(self):
+        assert UniformDisplacement(
+            tag=4, dof="2", node_tags=[4, 5, 6]
+        ).to_commands() == ["constraint UniformDisp 4 2 4 5 6"]
+        assert UniformDisp is UniformDisplacement
+
+    def test_group_uniform_displacement(self):
+        assert GroupUniformDisplacement(
+            tag=4, dof="2", node_tags=[1, 2]
+        ).to_commands() == ["constraint GroupUniformDisp 4 2 1 2"]
+        assert GroupUniformDisp is GroupUniformDisplacement
+
+    def test_requires_single_dof(self):
+        with pytest.raises(Exception):
+            UniformDisplacement(tag=4, dof="E", node_tags=[4, 5])
+
+    def test_requires_minimum_tags(self):
+        with pytest.raises(Exception):
+            UniformDisplacement(tag=4, dof="2", node_tags=[4])
+        with pytest.raises(Exception):
+            GroupUniformDisplacement(tag=4, dof="2", node_tags=[])
 
 
 class TestTwoNode:

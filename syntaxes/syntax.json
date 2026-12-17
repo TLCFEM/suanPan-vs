@@ -483,7 +483,7 @@
     "global": {
       "patterns": [
         {
-          "begin": "(?i)^(?:(constraint)\\s+)?(fix|penaltybc|fix2|multiplierbc|groupmultiplierbc|grouppenaltybc|\\$\\S+)\\s+(\\d+)\\s+(\\S+)\\b",
+          "begin": "(?i)^(?:(constraint)\\s+)?(fix|penaltybc|fix2|multiplierbc|groupmultiplierbc|grouppenaltybc|groupuniformdisp|groupuniformdisplacement|uniformdisp|uniformdisplacement|\\$\\S+)\\s+(\\d+)\\s+(\\S+)\\b",
           "beginCaptures": {
             "1": {
               "name": "entity.name.tag"

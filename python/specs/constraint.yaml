@@ -152,6 +152,17 @@ constraints:
     rest: null
     notes: 'new_bc(penalty=true, group=true). Same token layout as Fix; group variant.'
 
+  - keyword: GroupUniformDisp
+    aliases: [GroupUniformDisplacement]
+    cpp: GroupUniformDisplacement
+    params:
+      - {name: tag, type: int, req: true}
+      - {name: dof, type: dof, req: true}
+      - {name: group_tags, type: int_list, req: true}
+    flags: []
+    rest: null
+    notes: 'new_uniformdisplacement<true>. dof token parsed by parse_dof and must resolve to exactly one DOF. At least one group tag is required; nodes from the supplied groups share the same displacement on that DOF.'
+
   - keyword: LinearSpring2D
     aliases: []
     cpp: LinearSpring2D
@@ -385,6 +396,17 @@ constraints:
     flags: []
     rest: null
     notes: 'Enforces a gap range between two nodes in 3D.'
+
+  - keyword: UniformDisp
+    aliases: [UniformDisplacement]
+    cpp: UniformDisplacement
+    params:
+      - {name: tag, type: int, req: true}
+      - {name: dof, type: dof, req: true}
+      - {name: node_tags, type: int_list, req: true}
+    flags: []
+    rest: null
+    notes: 'new_uniformdisplacement<false>. dof token parsed by parse_dof and must resolve to exactly one DOF. At least two node tags are required; the listed nodes share the same displacement on that DOF.'
 
 criteria:
   # Shared preamble: criterion type keyword, then tag. Unknown criterion types

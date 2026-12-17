@@ -33,6 +33,8 @@ __all__ = [
     "FixedParticle",
     "GroupMultiplierBC",
     "GroupPenaltyBC",
+    "GroupUniformDisp",
+    "GroupUniformDisplacement",
     "Hertzian",
     "Interaction",
     "LJPotential2D",
@@ -66,6 +68,8 @@ __all__ = [
     "Sleeve2D",
     "Sleeve3D",
     "StrainEnergyEvolution",
+    "UniformDisp",
+    "UniformDisplacement",
 ]
 
 
@@ -169,6 +173,60 @@ class GroupMultiplierBC(_BC):
 # keep the C++ class names importable
 PenaltyBC = Fix
 MultiplierBC = Fix2
+
+
+class _UniformDisplacement(Constraint):
+    """``constraint <TYPE> <tag> <dof> <tags...>``.
+
+    All selected nodes share the same displacement on one DOF.
+    """
+
+    sp_abstract = True
+    min_tags: ClassVar[int] = 1
+
+    dof: DofToken = Field(description="single dof identifier")
+    node_tags: IntList = Field(description="node or group tags")
+
+    @field_validator("dof")
+    @classmethod
+    def _check_single_dof(cls, value: str) -> str:
+        if len(parse_dof(value)) != 1:
+            raise ValueError(f"dof {value!r} must expand to exactly one dof")
+        return value
+
+    @field_validator("node_tags")
+    @classmethod
+    def _check_tag_count(cls, value: IntList) -> IntList:
+        if len(value) < cls.min_tags:
+            raise ValueError(f"{cls.keyword} requires at least {cls.min_tags} tag(s)")
+        return value
+
+    def to_commands(self) -> list[str]:
+        parts = ["constraint", self.keyword, *format_value(self.tag), self.dof]
+        parts += format_value(self.node_tags)
+        return [" ".join(parts)]
+
+
+class UniformDisplacement(_UniformDisplacement):
+    """``constraint UniformDisp`` (C++ ``UniformDisplacement``)."""
+
+    keyword = "UniformDisp"
+    aliases = ("UniformDisplacement",)
+    summary = "enforce a uniform displacement on selected nodes"
+    min_tags = 2
+
+
+class GroupUniformDisplacement(_UniformDisplacement):
+    """``constraint GroupUniformDisp`` (C++ ``GroupUniformDisplacement``)."""
+
+    keyword = "GroupUniformDisp"
+    aliases = ("GroupUniformDisplacement",)
+    summary = "enforce a uniform displacement on nodes in selected groups"
+    min_tags = 1
+
+
+UniformDisp = UniformDisplacement
+GroupUniformDisp = GroupUniformDisplacement
 
 
 class Embed2D(Constraint):

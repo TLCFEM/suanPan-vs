@@ -2454,6 +2454,26 @@
     "description": "boundary condition",
     "prefix": "GroupPenaltyBC"
   },
+  "GroupUniformDisp": {
+    "body": [
+      "groupuniformdisp ${1:(1)} ${2:(2)} ${3:(3...)}",
+      "# (1) int, unique tag",
+      "# (2) string, dof identifier",
+      "# (3...) int, tags of groups sharing the same displacement"
+    ],
+    "description": "uniform displacement constraint over node groups",
+    "prefix": "GroupUniformDisp"
+  },
+  "GroupUniformDisplacement": {
+    "body": [
+      "groupuniformdisplacement ${1:(1)} ${2:(2)} ${3:(3...)}",
+      "# (1) int, unique tag",
+      "# (2) string, dof identifier",
+      "# (3...) int, tags of groups sharing the same displacement"
+    ],
+    "description": "uniform displacement constraint over node groups",
+    "prefix": "GroupUniformDisplacement"
+  },
   "HSection2D": {
     "body": [
       "section HSection2D ${1:(1)} ${2:(2...7)} ${8:(8)} ${9:[9]} ${10:[10]}",
@@ -4782,6 +4802,26 @@
     ],
     "description": "uniaxial wrapper",
     "prefix": "Uniaxial"
+  },
+  "UniformDisp": {
+    "body": [
+      "uniformdisp ${1:(1)} ${2:(2)} ${3:(3...)}",
+      "# (1) int, unique tag",
+      "# (2) string, dof identifier",
+      "# (3...) int, tags of nodes sharing the same displacement"
+    ],
+    "description": "uniform displacement constraint",
+    "prefix": "UniformDisp"
+  },
+  "UniformDisplacement": {
+    "body": [
+      "uniformdisplacement ${1:(1)} ${2:(2)} ${3:(3...)}",
+      "# (1) int, unique tag",
+      "# (2) string, dof identifier",
+      "# (3...) int, tags of nodes sharing the same displacement"
+    ],
+    "description": "uniform displacement constraint",
+    "prefix": "UniformDisplacement"
   },
   "VAFCRP": {
     "body": [
