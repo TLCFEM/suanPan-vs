@@ -112,6 +112,10 @@ print(result.ok, result.returncode, result.stdout)
 * Every analysis gets its own working directory (created under
   `work_root` for relative names), so HDF5 recorders and output files of
   batch runs never collide.
+* Inputs are created exclusively. Existing files raise `FileExistsError`.
+  Relative input and output names resolve under the analysis folder.
+  `cleanup=True` removes that folder after execution, including launch
+  failures and timeouts. External absolute input files are retained.
 * `run_many([...])` executes a batch of `(model, folder)` jobs in a
   thread pool.
 * Command line switches mirror `Toolbox/argument.cpp`:

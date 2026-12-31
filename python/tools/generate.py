@@ -450,14 +450,14 @@ class {family}(PositionalObject):
 
 
 def format_source(content: str) -> str:
-    """Run ``ruff format`` on the generated source when it is available.
+    """Run ``ruff format`` on the generated source before comparing or writing.
 
     Formatting here keeps ``--check`` deterministic: the committed files
     are produced by exactly the same code path as the comparison input.
     """
     ruff = shutil.which("ruff")
     if ruff is None:
-        return content
+        raise SystemExit("Install ruff from the Python dev dependencies before generating.")
     try:
         result = subprocess.run(
             [ruff, "format", "--stdin-filename", "generated.py", "-"],
@@ -466,8 +466,8 @@ def format_source(content: str) -> str:
             capture_output=True,
             check=True,
         )
-    except (OSError, subprocess.CalledProcessError):
-        return content
+    except subprocess.CalledProcessError as error:
+        raise SystemExit(f"ruff format failed: {error.stderr}") from error
     return result.stdout
 
 
