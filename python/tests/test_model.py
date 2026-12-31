@@ -344,3 +344,25 @@ class TestExport:
         assert "solver Newton 1" in lines
         assert "load Cload 1 0 100 2 2" in lines
         assert "recorder 1 plain Node U 2" in lines
+
+
+def test_incremental_validation_happens_before_export(tmp_path):
+    model = Model(title="first\nreset errors")
+    model.add(TrussSection(tag=1, area=10, material_tag=1))
+    with pytest.raises(ValueError, match="missing material 1"):
+        next(model.iter_commands())
+    model.add(Bilinear1D(tag=1, elastic_modulus=100, yield_stress=5))
+    assert model.to_commands()[:2] == ["# first", "# reset errors"]
+    model.nodes.extend([Node(tag=1, coordinate=[0])] * 2)
+    path = tmp_path / "input.sup"
+    with pytest.raises(ValueError, match="duplicate node tag"):
+        model.save(path)
+    assert not path.exists()
+
+
+def test_step_constraint_reference_is_checked_on_export():
+    model = Model()
+    step = model.step(StaticStep(tag=1))
+    step.constraints.append(Embed3D(tag=1, element_tag=6, node_tag=1))
+    with pytest.raises(ValueError, match="missing element 6"):
+        model.export_text()

@@ -13,7 +13,10 @@ commands:
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from functools import lru_cache
 from pathlib import Path
+from typing import TypeVar
 
 from pydantic import BaseModel, Field, model_validator
 
@@ -39,15 +42,49 @@ from suanpan.step import Step, cell_commands
 __all__ = ["Model"]
 
 
-def _unique(kind: str, objects: list) -> None:
-    seen: set[int] = set()
+_Object = TypeVar("_Object", bound=SuanpanObject)
+
+# Export order also controls builder dispatch and duplicate-tag validation.
+# Initial conditions and mass assignments do not own independent tag pools.
+_POOLS = (
+    ("nodes", Node, "node"),
+    ("materials", Material, "material"),
+    ("expressions", Expression, "expression"),
+    ("sections", Section, "section"),
+    ("elements", Element, "element"),
+    ("amplitudes", Amplitude, "amplitude"),
+    ("groups", Group, "group"),
+    ("orientations", Orientation, "orientation"),
+    ("modifiers", Modifier, "modifier"),
+    ("initials", InitialCondition, None),
+    ("masses", NodalMass, None),
+    ("criteria", Criterion, "criterion"),
+    ("convergers", Converger, "converger"),
+    ("loads", Load, "load"),
+    ("recorders", Recorder, "recorder"),
+    ("constraints", Constraint, "constraint"),
+    ("steps", Step, "step"),
+)
+
+
+@lru_cache(maxsize=512)
+def _pool_for(cls: type[SuanpanObject]) -> str:
+    for name, base, _ in _POOLS:
+        if issubclass(cls, base):
+            return name
+    raise TypeError(f"cannot add object of type {cls.__name__}")
+
+
+def _unique(kind: str, objects: list) -> set[int]:
+    tags: set[int] = set()
     for obj in objects:
         tag = getattr(obj, "tag", None)
         if tag is None:
             continue
-        if tag in seen:
+        if tag in tags:
             raise ValueError(f"duplicate {kind} tag {tag}")
-        seen.add(tag)
+        tags.add(tag)
+    return tags
 
 
 class Model(BaseModel):
@@ -86,42 +123,19 @@ class Model(BaseModel):
 
     @model_validator(mode="after")
     def check_references(self) -> Model:
-        pools = (
-            ("node", self.nodes),
-            ("material", self.materials),
-            ("expression", self.expressions),
-            ("section", self.sections),
-            ("element", self.elements),
-            ("amplitude", self.amplitudes),
-            ("group", self.groups),
-            ("orientation", self.orientations),
-            ("modifier", self.modifiers),
-        )
-        for kind, pool in pools:
-            _unique(kind, pool)
-        _unique("step", self.steps)
-        for kind, pool in (
-            ("load", self.loads),
-            ("recorder", self.recorders),
-            ("criterion", self.criteria),
-            ("converger", self.convergers),
-        ):
-            _unique(kind, pool)
-        _unique("constraint", self.constraints)
-
-        material_tags = {m.tag for m in self.materials}
-        section_tags = {s.tag for s in self.sections}
-        element_tags = {e.tag for e in self.elements}
-        amplitude_tags = {a.tag for a in self.amplitudes} | {0}
-        expression_tags = {e.tag for e in self.expressions}
+        tags = {
+            kind: _unique(kind, getattr(self, name))
+            for name, _, kind in _POOLS
+            if kind is not None
+        }
+        tags["amplitude"].add(0)
 
         def check(
             tag_owner: SuanpanObject,
             tag: int | None,
-            known: set[int],
             kind: str,
         ) -> None:
-            if tag is None or tag in known:
+            if tag is None or tag in tags[kind]:
                 return
             owner = getattr(tag_owner, "tag", "?")
             raise ValueError(
@@ -129,92 +143,30 @@ class Model(BaseModel):
             )
 
         for section in self.sections:
-            check(
-                section,
-                getattr(section, "material_tag", None),
-                material_tags,
-                "material",
-            )
+            check(section, getattr(section, "material_tag", None), "material")
         for element in self.elements:
-            check(
-                element,
-                getattr(element, "material_tag", None),
-                material_tags,
-                "material",
-            )
-            check(
-                element,
-                getattr(element, "section_tag", None),
-                section_tags,
-                "section",
-            )
-        for pool in (
-            *self.loads,
-            *(load for step in self.steps for load in step.loads),
-        ):
-            check(
-                pool,
-                getattr(pool, "amplitude_tag", None),
-                amplitude_tags,
-                "amplitude",
-            )
+            check(element, getattr(element, "material_tag", None), "material")
+            check(element, getattr(element, "section_tag", None), "section")
+        for scope in (self, *self.steps):
+            for load in scope.loads:
+                check(load, getattr(load, "amplitude_tag", None), "amplitude")
+            for constraint in scope.constraints:
+                check(constraint, getattr(constraint, "element_tag", None), "element")
         for amplitude in self.amplitudes:
-            check(
-                amplitude,
-                getattr(amplitude, "expression_tag", None),
-                expression_tags,
-                "expression",
-            )
+            check(amplitude, getattr(amplitude, "expression_tag", None), "expression")
         for modifier in self.modifiers:
             for tag in getattr(modifier, "element_tags", []):
-                if tag not in element_tags:
-                    raise ValueError(
-                        f"modifier {modifier.tag} references missing element {tag}"
-                    )
-            ref = getattr(modifier, "element_tag", None)
-            if ref is not None and ref not in element_tags:
-                raise ValueError(
-                    f"modifier {modifier.tag} references missing element {ref}"
-                )
-        for constraint in self.constraints:
-            ref = getattr(constraint, "element_tag", None)
-            if ref is not None and ref not in element_tags:
-                raise ValueError(
-                    f"constraint {constraint.tag} references missing element {ref}"
-                )
+                check(modifier, tag, "element")
+            check(modifier, getattr(modifier, "element_tag", None), "element")
         return self
 
     # ------------------------------------------------------------------ #
     # builder helpers                                                    #
     # ------------------------------------------------------------------ #
-    def add(self, obj: SuanpanObject) -> SuanpanObject:
-        """Append ``obj`` to the matching pool and return it."""
-        pools = (
-            ("nodes", Node),
-            ("materials", Material),
-            ("expressions", Expression),
-            ("sections", Section),
-            ("elements", Element),
-            ("amplitudes", Amplitude),
-            ("groups", Group),
-            ("orientations", Orientation),
-            ("modifiers", Modifier),
-            ("initials", InitialCondition),
-            ("masses", NodalMass),
-            ("criteria", Criterion),
-            ("convergers", Converger),
-            ("loads", Load),
-            ("recorders", Recorder),
-            ("constraints", Constraint),
-        )
-        for name, kind in pools:
-            if isinstance(obj, kind):
-                getattr(self, name).append(obj)
-                return obj
-        if isinstance(obj, Step):
-            self.steps.append(obj)
-            return obj
-        raise TypeError(f"cannot add object of type {type(obj).__name__}")
+    def add(self, obj: _Object) -> _Object:
+        """Append an object. Forward references are checked at export."""
+        getattr(self, _pool_for(type(obj))).append(obj)
+        return obj
 
     def step(self, step: Step) -> Step:
         """Append a step and return it."""
@@ -223,42 +175,27 @@ class Model(BaseModel):
     # ------------------------------------------------------------------ #
     # export                                                             #
     # ------------------------------------------------------------------ #
+    def iter_commands(self) -> Iterator[str]:
+        """Validate mutable pools before yielding the first command."""
+        self.check_references()
+        for line in self.title.splitlines():
+            yield f"# {line}"
+        for name, _, _kind in _POOLS:
+            for obj in getattr(self, name):
+                yield from (
+                    cell_commands(obj) if isinstance(obj, Step) else obj.to_commands()
+                )
+
     def to_commands(self) -> list[str]:
         """Export the model as a list of command lines."""
-        commands: list[str] = []
-        if self.title:
-            commands.append(f"# {self.title}")
-
-        def _add(objects) -> None:
-            for obj in objects:
-                commands.extend(obj.to_commands())
-
-        _add(self.nodes)
-        _add(self.materials)
-        _add(self.expressions)
-        _add(self.sections)
-        _add(self.elements)
-        _add(self.amplitudes)
-        _add(self.groups)
-        _add(self.orientations)
-        _add(self.modifiers)
-        _add(self.initials)
-        _add(self.masses)
-        _add(self.criteria)
-        _add(self.convergers)
-        _add(self.loads)
-        _add(self.recorders)
-        _add(self.constraints)
-        for step in self.steps:
-            commands.extend(cell_commands(step))
-        return commands
+        return list(self.iter_commands())
 
     def export_text(self) -> str:
         """Export the model as the text of a ``.supan`` input file."""
-        return "\n".join(self.to_commands()) + "\n"
+        return "\n".join(self.iter_commands()) + "\n"
 
     def save(self, path: str | Path) -> Path:
         """Write the model to an input file and return its path."""
         path = Path(path)
-        path.write_text(self.export_text())
+        path.write_text(self.export_text(), encoding="utf-8")
         return path
