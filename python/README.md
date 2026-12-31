@@ -122,6 +122,20 @@ print(result.ok, result.returncode, result.stdout)
   `-f` input file, `-o` output file, `-np` no print, `-nc` no color,
   `-nu` no update check, `-vb` verbose.
 
+## Building and validating models
+
+`Model.add()` supports forward references. Construction with populated pools
+and export both check duplicate tags and supported cross-references. Export
+rechecks list mutations before producing the first command. Use
+`model.iter_commands()` to iterate over lines, `model.to_commands()` for a
+list, or `model.export_text()` for complete file contents.
+
+Point masses share tags with other elements. Supply a nonempty `dof_tags`
+list when creating `Mass2D` (indices 1–3), `Mass` or `Mass3D` (indices 1–6).
+For example, `Mass2D(tag=7, node=2, magnitude=10, dof_tags=[1, 2])`
+exports `element Mass2D 7 2 10 1 2`. The shorthand `NodalMass` accepts
+mechanical DOF tokens and writes their numeric indices.
+
 ## Classes
 
 * `suanpan.base.SuanpanObject` is the pydantic base of every command
@@ -147,7 +161,7 @@ from the unified `TokenRegistry` dispatch tables of the C++ parsers and
 the machine-readable specs in `specs/` by `tools/generate.py`:
 
 ```bash
-pip install pyyaml        # only needed for regeneration
+pip install -e ".[dev]"
 python tools/generate.py --source ../../suanPan
 python tools/generate.py --source ../../suanPan --check
 ```
@@ -165,8 +179,10 @@ Hand-written specials (`Balloon`, `PatchQuad`, step/runner/model logic,
 ## Tests
 
 ```bash
-pip install pytest
+pip install -e ".[dev]"
 python -m pytest
+# Include the live mass and reset command test with a local build
+SUANPAN_EXE=../../suanPan/build/Release/suanPan python -m pytest
 ```
 
 The suite checks exports against ground truths extracted from the C++

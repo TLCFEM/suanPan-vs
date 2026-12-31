@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Index type aliases and section designations per database. Share document references between diagnostics and navigation and include the selected occurrence in Find All References.
+- Defer Python command schema construction and expose family classes through explicit export lists.
+- Validate mutable model pools before export. Python mass elements now require `dof_tags` and share the element tag namespace. Integer lists reject fractional values.
+- Preserve analysis folder ownership on preparation failures and reject identical input and output paths.
 - Sync with suanPan 4.4.1 (1d7d131a) and support completion and diagnostics for reset targets.
 - Pass model paths as literal arguments and preserve nested paths in container runs.
 - Restrict Python cleanup to the analysis folder and refuse to overwrite input files.

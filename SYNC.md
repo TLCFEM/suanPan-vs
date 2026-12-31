@@ -238,6 +238,8 @@ cd ..
 npm test
 ```
 
+Set `VSCODE_EXECUTABLE_PATH` to an existing VS Code executable to reuse a local installation.
+
 Use `npm run test:unit` for the headless core suite. `npm test` runs `compile`, `lint`, then the VS Code extension tests. On a
 headless Linux host use:
 

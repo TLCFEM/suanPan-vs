@@ -11,13 +11,14 @@ jobs:
       - name: Install
         run: |
           npm install
-      - name: Test extension core
-        run: npm run test:unit
+      - name: Test extension core and VS Code providers
+        run: xvfb-run -a npm test
       - name: Test Python bindings and metadata
         working-directory: python
         run: |
           python3 -m venv .venv
           .venv/bin/python -m pip install -e ".[dev]"
+          .venv/bin/ruff check src tests tools
           .venv/bin/python -m pytest -q
       - name: Package
         run: |
