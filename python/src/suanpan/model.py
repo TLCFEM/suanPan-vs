@@ -57,7 +57,7 @@ _POOLS = (
     ("orientations", Orientation, "orientation"),
     ("modifiers", Modifier, "modifier"),
     ("initials", InitialCondition, None),
-    ("masses", NodalMass, None),
+    ("masses", NodalMass, "element"),
     ("criteria", Criterion, "criterion"),
     ("convergers", Converger, "converger"),
     ("loads", Load, "load"),
@@ -75,8 +75,7 @@ def _pool_for(cls: type[SuanpanObject]) -> str:
     raise TypeError(f"cannot add object of type {cls.__name__}")
 
 
-def _unique(kind: str, objects: list) -> set[int]:
-    tags: set[int] = set()
+def _index_tags(kind: str, objects: list, tags: set[int]) -> None:
     for obj in objects:
         tag = getattr(obj, "tag", None)
         if tag is None:
@@ -84,7 +83,6 @@ def _unique(kind: str, objects: list) -> set[int]:
         if tag in tags:
             raise ValueError(f"duplicate {kind} tag {tag}")
         tags.add(tag)
-    return tags
 
 
 class Model(BaseModel):
@@ -123,11 +121,10 @@ class Model(BaseModel):
 
     @model_validator(mode="after")
     def check_references(self) -> Model:
-        tags = {
-            kind: _unique(kind, getattr(self, name))
-            for name, _, kind in _POOLS
-            if kind is not None
-        }
+        tags: dict[str, set[int]] = {}
+        for name, _, kind in _POOLS:
+            if kind is not None:
+                _index_tags(kind, getattr(self, name), tags.setdefault(kind, set()))
         tags["amplitude"].add(0)
 
         def check(

@@ -61,7 +61,10 @@ from suanpan_parser import (
 COMMAND_REGISTRY = "command_registry()"
 
 # Factories whose logical category is not the suffix of ``create_new_*``.
-CATEGORY_OVERRIDES = {"create_new_external_module": "import"}
+CATEGORY_OVERRIDES = {
+    "create_new_external_module": "import",
+    "create_new_mass": "element",  # create_new_mass inserts a Mass3D element.
+}
 
 # Upstream flattened the ``is_equal_any(command_id, ...)`` chains into separate
 # registry entries, so the canonical spelling of an alias group is no longer

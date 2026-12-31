@@ -674,6 +674,13 @@ suite('document model', () => {
         }
     });
 
+    test('indexes a point mass as an element with a node reference', () => {
+        const parsed = parseDocument('mass 7 3 10 1 2');
+        const model = buildModel(parsed, database);
+        assert.strictEqual(findSymbol(model, 'element', 7)?.typeName, 'Mass');
+        assert.strictEqual(referenceAt(parsed.statements[0], 2, database)?.category, 'node');
+    });
+
     test('resolves amplitude, section and element references', () => {
         const cases: Array<[string, number, string, number]> = [
             ['load Cload 1 5 100 2 3', 3, 'amplitude', 5],

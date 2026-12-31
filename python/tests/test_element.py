@@ -19,6 +19,7 @@ from suanpan.element import (
     T2D2S,
     T3D2,
     Mass,
+    Mass2D,
     Mass3D,
     PatchCube,
     PatchQuad,
@@ -117,11 +118,17 @@ class TestCSMQ:
 
 
 class TestMass:
-    def test_mass_point(self):
-        # C++: tag, node, magnitude
-        assert (
-            Mass(tag=1, node=2, magnitude=10.0).to_commands()[0].startswith("element Mass 1 2")
+    @pytest.mark.parametrize(("cls", "limit"), [(Mass, 6), (Mass3D, 6), (Mass2D, 3)])
+    def test_mass_dofs(self, cls, limit):
+        args = dict(tag=1, node=2, magnitude=10.0)
+        assert cls(**args, dof_tags=[1, limit]).to_line() == (
+            f"element {cls.keyword} 1 2 10 1 {limit}"
         )
+        with pytest.raises(ValueError):
+            cls(**args)
+        for invalid in ([], [0], [1, limit + 1]):
+            with pytest.raises(ValueError):
+                cls(**args, dof_tags=invalid)
 
 
 class TestPatches:
@@ -169,6 +176,6 @@ class TestRegistryAliases:
     def test_mass3d_alternate_spelling(self):
         assert Mass.aliases == ("Mass3D",)
         assert issubclass(Mass3D, Mass)
-        assert Mass3D(tag=1, node=2, magnitude=10).to_commands() == [
-            "element Mass3D 1 2 10"
+        assert Mass3D(tag=1, node=2, magnitude=10, dof_tags=[3]).to_commands() == [
+            "element Mass3D 1 2 10 3"
         ]

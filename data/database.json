@@ -1827,7 +1827,7 @@
   {
    "name": "mass",
    "aliases": [],
-   "category": "mass",
+   "category": "element",
    "summary": "point mass"
   },
   {

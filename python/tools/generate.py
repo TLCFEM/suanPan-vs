@@ -85,6 +85,7 @@ class Param:
     default: object
     length: int | None
     note: str = ""
+    max_index: int | None = None
 
 
 @dataclass
@@ -182,6 +183,7 @@ def parse_rest(rest: object) -> Param | None:
             default=[],
             length=None,
             note=meaning,
+            max_index=rest.get("max_index"),
         )
     text = str(rest)
     match = re.match(r"^(float_list|int_list|str)", text)
@@ -313,7 +315,21 @@ def emit_fields(
         if len(desc) > 240:
             desc = desc[:237] + "..."
         lines.append(f"    {rest.name}: {annotation} = Field(")
-        lines.append(f"        default=[], description={desc!r})")
+        default = "min_length=1" if rest.required else "default_factory=list"
+        lines.append(f"        {default}, description={desc!r})")
+        if rest.max_index is not None:
+            limit = int(rest.max_index)
+            lines.extend(
+                [
+                    "",
+                    f"    @field_validator({rest.name!r})",
+                    "    @classmethod",
+                    f"    def _check_{rest.name}(cls, values: {annotation}) -> {annotation}:",
+                    f"        if any(index < 1 or index > {limit} for index in values):",
+                    f'            raise ValueError("{rest.name} indices must be between 1 and {limit}")',
+                    "        return values",
+                ]
+            )
     return lines, doc_names
 
 

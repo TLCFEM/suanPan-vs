@@ -294,7 +294,7 @@ class TestExport:
         model.add(B3DC(tag=1, xyz=[0, 0, 1]))
         model.add(LumpedSimple(tag=1, element_tags=[1]))
         model.add(InitialDisplacement(tag=1, dof=1, magnitude=0.1, node_tags=[1]))
-        model.add(NodalMass(tag=1, node_tag=1, magnitude=2, dof="1"))
+        model.add(NodalMass(tag=2, node_tag=1, magnitude=2, dof="1"))
         model.add(LogicCriteriaAll(tag=1, criterion_tags=[1]))
         model.add(FixedNumber(tag=1))
         model.add(
@@ -366,3 +366,16 @@ def test_step_constraint_reference_is_checked_on_export():
     step.constraints.append(Embed3D(tag=1, element_tag=6, node_tag=1))
     with pytest.raises(ValueError, match="missing element 6"):
         model.export_text()
+
+
+def test_mass_shares_the_element_namespace():
+    model = _bilin_model()
+    mass = model.add(NodalMass(tag=1, node_tag=1, magnitude=2, dof="pinned"))
+    assert mass.to_line() == "mass 1 1 2 1 2 3"
+    with pytest.raises(ValueError, match="duplicate element tag 1"):
+        model.export_text()
+    mass.tag = 2
+    model.add(LumpedSimple(tag=1, element_tags=[2]))
+    model.check_references()
+    with pytest.raises(ValueError, match="mass supports"):
+        mass.dof = "pressure"

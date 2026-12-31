@@ -1384,6 +1384,14 @@ class Mass(Element):
     tag: int = Field(description="tag")
     node: int = Field(description="node")
     magnitude: float = Field(description="magnitude")
+    dof_tags: IntList = Field(min_length=1, description="dof_tags")
+
+    @field_validator("dof_tags")
+    @classmethod
+    def _check_dof_tags(cls, values: IntList) -> IntList:
+        if any(index < 1 or index > 6 for index in values):
+            raise ValueError("dof_tags indices must be between 1 and 6")
+        return values
 
 
 class Mass3D(Mass):
@@ -1405,6 +1413,14 @@ class Mass2D(Element):
     tag: int = Field(description="tag")
     node: int = Field(description="node")
     magnitude: float = Field(description="magnitude")
+    dof_tags: IntList = Field(min_length=1, description="dof_tags")
+
+    @field_validator("dof_tags")
+    @classmethod
+    def _check_dof_tags(cls, values: IntList) -> IntList:
+        if any(index < 1 or index > 3 for index in values):
+            raise ValueError("dof_tags indices must be between 1 and 3")
+        return values
 
 
 class MassPoint2D(Element):

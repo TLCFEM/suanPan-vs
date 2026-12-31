@@ -148,7 +148,7 @@ class AFCO1D(Material):
         default=[0.2, 500.0, 10.0], description="pb (exactly 3 values)"
     )
     rest_values: FloatList = Field(
-        default=[],
+        default_factory=list,
         description="float_list: all remaining doubles; alternating (a_i, b_i) pairs; odd count -> last token is density (default 0.).",
     )
 
@@ -167,7 +167,7 @@ class ArmstrongFrederick(Material):
         description="pool (exactly 6 values)",
     )
     rest_values: FloatList = Field(
-        default=[],
+        default_factory=list,
         description="float_list: all remaining doubles; interpreted as alternating (a_i, b_i) hardening pairs; if the count is odd, the LAST token is density (default 0.).",
     )
 
@@ -188,7 +188,7 @@ class ArmstrongFrederick1D(Material):
         default=[0.2, 500.0, 10.0], description="pb (exactly 3 values)"
     )
     rest_values: FloatList = Field(
-        default=[],
+        default_factory=list,
         description="float_list: all remaining doubles; alternating (a_i, b_i) pairs; odd count -> last token is density (default 0.).",
     )
 
@@ -372,7 +372,7 @@ class BilinearOO(Material):
     summary = "new_bilinearoo"
     tag: int = Field(description="tag")
     rest_values: FloatList = Field(
-        default=[],
+        default_factory=list,
         description='float_list: 3 to 6 doubles required (error message: "3 to 6 parameters are required.").',
     )
 
@@ -402,7 +402,7 @@ class BilinearPO(Material):
     summary = "new_bilinearpo"
     tag: int = Field(description="tag")
     rest_values: FloatList = Field(
-        default=[],
+        default_factory=list,
         description='float_list: 3 to 6 doubles required (error message: "3 to 6 parameters are required.").',
     )
 
@@ -455,7 +455,7 @@ class BoucWen(Material):
     summary = "new_boucwen"
     tag: int = Field(description="tag")
     rest_values: FloatList = Field(
-        default=[],
+        default_factory=list,
         description='float_list: 6 or 7 doubles required (error message: "6 or 7 parameters are required."); a 5-token input is silently extended by a trailing 0. to make 6; the whole vec is passed to BoucWen(tag, pool).',
     )
 
@@ -632,7 +632,7 @@ class Concrete21(Material):
     summary = "new_concrete21"
     tag: int = Field(description="tag")
     rest_values: FloatList = Field(
-        default=[],
+        default_factory=list,
         description='float_list: 8 or 9 doubles required ("Eight or nine double inputs are required."); with 8 values the trailing ctor argument is 0., with 9 the 9th value fills it. Concrete21(tag, p0..p7, p8_or_0.).',
     )
 
@@ -644,7 +644,7 @@ class Concrete22(Material):
     summary = "new_concrete22"
     tag: int = Field(description="tag")
     rest_values: FloatList = Field(
-        default=[],
+        default_factory=list,
         description='float_list: 10 or 11 doubles required ("Ten or eleven double inputs are required."); with 10 values the trailing ctor argument is 0., with 11 the 11th value fills it. Concrete22(tag, p0..p9, p10_or_0.).',
     )
 
@@ -711,7 +711,7 @@ class ConcreteTsai(Material):
     summary = "new_concretetsai"
     tag: int = Field(description="tag")
     rest_values: FloatList = Field(
-        default=[],
+        default_factory=list,
         description='float_list: 8 or 9 doubles required ("Eight or nine double inputs are required."); the 9th value is an optional trailing ctor argument (omitted when 8 given). ConcreteTsai(tag, p0..p7[, p8]).',
     )
 
@@ -1304,7 +1304,7 @@ class Laminated(Material):
     summary = "new_laminated"
     tag: int = Field(description="tag")
     object_tags: IntList = Field(
-        default=[],
+        default_factory=list,
         description="layer material tags, consumed via get_remaining<uword>; no minimum-size check in parser",
     )
 
@@ -1387,7 +1387,7 @@ class MultilinearElastic1D(Material):
     summary = "new_multilinearelastic1d"
     tag: int = Field(description="tag")
     rest_values: FloatList = Field(
-        default=[],
+        default_factory=list,
         description="(strain, stress) pairs via get_remaining<double>; if the count is odd the last token is density (default 0.0), remaining even count split into strain/stress columns",
     )
 
@@ -1405,7 +1405,7 @@ class MultilinearJ2(Material):
     poissons_ratio: float = Field(description="poissons_ratio")
     density: float = Field(description="density")
     rest_values: FloatList = Field(
-        default=[],
+        default_factory=list,
         description="interleaved (plastic_strain, plastic_stress) pairs via get_remaining<double, double>; joined as backbone table columns",
     )
 
@@ -1422,7 +1422,7 @@ class MultilinearMises1D(Material):
     elastic_modulus: float = Field(description="elastic_modulus")
     density: float = Field(description="density")
     rest_values: FloatList = Field(
-        default=[],
+        default_factory=list,
         description="interleaved (plastic_strain, plastic_stress) pairs via get_remaining<double, double>",
     )
 
@@ -1494,7 +1494,7 @@ class Nonviscous01(Material):
     summary = "new_nonviscous01"
     tag: int = Field(description="tag")
     rest_values: FloatList = Field(
-        default=[],
+        default_factory=list,
         description="four interleaved lists via get_remaining<double, double, double, double>: m real, m imaginary, s real, s imaginary (hereditary kernel m*exp(-s*t) parameters)",
     )
 
@@ -1568,7 +1568,7 @@ class Parallel(Material):
     summary = "new_parallel"
     tag: int = Field(description="tag")
     object_tags: IntList = Field(
-        default=[],
+        default_factory=list,
         description="tags of materials to combine in parallel, consumed via get_remaining<uword>; no minimum-size check in parser",
     )
 
@@ -1632,7 +1632,7 @@ class PolyElastic1D(Material):
     summary = "new_polyelastic1d"
     tag: int = Field(description="tag")
     rest_values: FloatList = Field(
-        default=[],
+        default_factory=list,
         description="polynomial coefficients via get_remaining<double>; no size check",
     )
 
@@ -1650,7 +1650,7 @@ class PolyJ2(Material):
     poissons_ratio: float = Field(description="poissons_ratio")
     density: float = Field(description="density")
     rest_values: FloatList = Field(
-        default=[],
+        default_factory=list,
         description='hardening polynomial parameters via get_remaining<double>; parser errors if fewer than 3 values ("At least two valid parameters for hardening are required.")',
     )
 
@@ -1755,7 +1755,7 @@ class Sequential(Material):
     summary = "new_sequential"
     tag: int = Field(description="tag")
     object_tags: IntList = Field(
-        default=[],
+        default_factory=list,
         description='material tags of the sequential chain via get_remaining<uword>; parser errors if exactly 1 tag given ("At least two material models are required.")',
     )
 
@@ -1825,7 +1825,7 @@ class Stacked(Material):
     summary = "new_stacked"
     tag: int = Field(description="tag")
     object_tags: IntList = Field(
-        default=[],
+        default_factory=list,
         description="material tags to stack via get_remaining<uword>; no minimum-size check in parser",
     )
 
@@ -1840,7 +1840,7 @@ class SteelBRB(Material):
     summary = "new_steelbrb"
     tag: int = Field(description="tag")
     rest_values: FloatList = Field(
-        default=[],
+        default_factory=list,
         description='6, 7 or 9 parameters via get_remaining<double>, normalized internally to exactly 10; parser errors otherwise ("6 or 9 parameters are required.")',
     )
 
@@ -2072,7 +2072,7 @@ class VAFCRP(Material):
         description="parameters (exactly 8 values)",
     )
     rest_values: FloatList = Field(
-        default=[],
+        default_factory=list,
         description="(a_i, b_i) pairs via get_remaining<double>; if the count is odd the last token is density (default 0.0)",
     )
 
@@ -2091,7 +2091,7 @@ class VAFCRP1D(Material):
         description="parameters (exactly 7 values)",
     )
     rest_values: FloatList = Field(
-        default=[],
+        default_factory=list,
         description="(a_i, b_i) pairs via get_remaining<double>; if the count is odd the last token is density (default 0.0)",
     )
 
@@ -2139,7 +2139,7 @@ class Yeoh(Material):
     summary = "new_yeoh"
     tag: int = Field(description="tag")
     rest_values: FloatList = Field(
-        default=[],
+        default_factory=list,
         description="via get_remaining<double>; split into two halves: first floor(n/2) values = A_i coefficients, next floor(n/2) values = B_i coefficients; if n is odd the last token is density (0.0 when n is even)",
     )
 

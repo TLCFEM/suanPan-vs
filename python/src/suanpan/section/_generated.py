@@ -216,7 +216,7 @@ class Fibre1D(Section):
     summary = "new_fibre1d"
     tag: int = Field(description="tag")
     object_tags: IntList = Field(
-        default=[],
+        default_factory=list,
         description="all remaining tokens via get_remaining<uword> = list of fibre section tags (Fibre::fibre_tag), resolved against existing sections at initialize()",
     )
 
@@ -231,7 +231,7 @@ class Fibre2D(Section):
     summary = "new_fibre2d"
     tag: int = Field(description="tag")
     object_tags: IntList = Field(
-        default=[],
+        default_factory=list,
         description="all remaining tokens via get_remaining<uword> = list of fibre section tags (Fibre::fibre_tag)",
     )
 
@@ -246,7 +246,7 @@ class Fibre3D(Section):
     summary = "new_fibre3d"
     tag: int = Field(description="tag")
     object_tags: IntList = Field(
-        default=[],
+        default_factory=list,
         description="all remaining tokens via get_remaining<uword> = list of fibre section tags (Fibre::fibre_tag)",
     )
 
@@ -261,7 +261,7 @@ class Fibre3DOS(Section):
     summary = "new_fibre3d"
     tag: int = Field(description="tag")
     object_tags: IntList = Field(
-        default=[],
+        default_factory=list,
         description="all remaining tokens via get_remaining<uword> = list of fibre section tags (Fibre::fibre_tag)",
     )
 
@@ -554,7 +554,7 @@ class NM2D2(Section):
     k: float = Field(description="k")
     linear_density: float = Field(description="linear_density")
     rest_values: FloatList = Field(
-        default=[],
+        default_factory=list,
         description='optional polygon set via get_remaining<double>; if non-empty its size must be a multiple of 3 ("A valid parameter set is required."), reshaped 3x(N/3) and transposed so each poly_set row is one group of 3 consecutive tokens',
     )
 
@@ -580,7 +580,7 @@ class NM2D3(Section):
     k2: float = Field(description="k2")
     linear_density: float = Field(description="linear_density")
     rest_values: FloatList = Field(
-        default=[],
+        default_factory=list,
         description="optional polygon set via get_remaining<double>; must be a multiple of 3; each poly_set row = 3 consecutive tokens",
     )
 
@@ -620,7 +620,7 @@ class NM3D2(Section):
     k: float = Field(description="k")
     linear_density: float = Field(description="linear_density")
     rest_values: FloatList = Field(
-        default=[],
+        default_factory=list,
         description="optional polygon set via get_remaining<double>; if non-empty its size must be a multiple of 4; reshaped 4x(N/4) and transposed so each poly_set row = 4 consecutive tokens",
     )
 
@@ -648,7 +648,7 @@ class NM3D3(Section):
     k2: float = Field(description="k2")
     linear_density: float = Field(description="linear_density")
     rest_values: FloatList = Field(
-        default=[],
+        default_factory=list,
         description="optional polygon set via get_remaining<double>; must be a multiple of 4; each poly_set row = 4 consecutive tokens",
     )
 
@@ -676,7 +676,7 @@ class NM2D3K(Section):
     k2_b: float = Field(description="k2_b")
     linear_density: float = Field(description="linear_density")
     rest_values: FloatList = Field(
-        default=[],
+        default_factory=list,
         description="optional polygon set via get_remaining<double>; must be a multiple of 3; each poly_set row = 3 consecutive tokens",
     )
 
@@ -708,7 +708,7 @@ class NM3D3K(Section):
     k2_c: float = Field(description="k2_c")
     linear_density: float = Field(description="linear_density")
     rest_values: FloatList = Field(
-        default=[],
+        default_factory=list,
         description="optional polygon set via get_remaining<double>; must be a multiple of 4; each poly_set row = 4 consecutive tokens",
     )
 

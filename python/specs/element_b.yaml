@@ -612,7 +612,7 @@ elements:
       - {name: node, type: int, req: true}
       - {name: magnitude, type: float, req: true}
     flags: []
-    rest: 'dof_tags: int_list (get_remaining<uword>; max dof index 6)'
+    rest: {name: dof_tags, type: int_list, required: true, max_index: 6}
     notes: 'new_mass(which=3) (lines 1702-1734); Mass is a synonym of Mass3D (which=3); dof indices limited to 1-6'
 
   - keyword: Mass2D
@@ -623,7 +623,7 @@ elements:
       - {name: node, type: int, req: true}
       - {name: magnitude, type: float, req: true}
     flags: []
-    rest: 'dof_tags: int_list (get_remaining<uword>; max dof index 3)'
+    rest: {name: dof_tags, type: int_list, required: true, max_index: 3}
     notes: 'new_mass(which=2) (lines 1702-1734); dof indices limited to 1-3, else fatal'
 
   - keyword: Mass3D
@@ -634,7 +634,7 @@ elements:
       - {name: node, type: int, req: true}
       - {name: magnitude, type: float, req: true}
     flags: []
-    rest: 'dof_tags: int_list (get_remaining<uword>; max dof index 6)'
+    rest: {name: dof_tags, type: int_list, required: true, max_index: 6}
     notes: 'new_mass(which=3) (lines 1702-1734); dof indices limited to 1-6'
 
   - keyword: MassPoint2D
@@ -1191,7 +1191,7 @@ mass:
     - {name: node, type: int, req: true}
     - {name: magnitude, type: float, req: true}
   flags: []
-  rest: 'dof_tags: int_list (get_remaining<uword>; max dof index 6)'
+  rest: {name: dof_tags, type: int_list, required: true, max_index: 6}
   notes: 'standalone nodal mass command create_new_mass (lines 2419-2448); always inserts Mass3D(tag, node, magnitude, dof list) regardless of dimension; dof indices limited to 1-6'
 
 dispatch_notes:
