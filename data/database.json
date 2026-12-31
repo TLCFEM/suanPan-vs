@@ -2997,7 +2997,7 @@
    "name": "reset",
    "aliases": [],
    "category": null,
-   "summary": "reset the model to the previously converged state"
+   "summary": "reset the model state and/or diagnostic counters"
   },
   {
    "name": "response_spectrum",

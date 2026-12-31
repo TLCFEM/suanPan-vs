@@ -3,6 +3,7 @@ import * as vscode from 'vscode';
 import { Runtime } from '../core/cache';
 import { symbolsOf } from '../core/model';
 import { Statement, statementAt } from '../core/parser';
+import { remainingTargets } from '../core/reset';
 import { SnippetEntry, plainTemplate } from '../core/snippets';
 import { tokensBefore } from './util';
 
@@ -110,6 +111,15 @@ export function registerCompletion(context: vscode.ExtensionContext, runtime: Ru
 
             const command = database.findCommand(current.verb);
             const typeIndex = database.typeTokenIndex(current.verb);
+
+            if (command?.name === 'reset') {
+                for (const target of remainingTargets(current.values.slice(1, current.index))) {
+                    const item = new vscode.CompletionItem(target, vscode.CompletionItemKind.Keyword);
+                    item.range = current.range;
+                    items.push(item);
+                }
+                return new vscode.CompletionList(items, false);
+            }
 
             // `section NZ2D <designation>` and friends use named designations.
             if (current.verb === 'section' && current.index === 2) {

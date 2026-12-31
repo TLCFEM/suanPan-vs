@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Sync with suanPan 4.4.1 (1d7d131a) and support completion and diagnostics for reset targets.
+
 1. sync the command database and Python classes with suanPan 4.3.1, including the adjusted `EU2DA`/`EU3DA`/`NZ2DA`/`NZ3DA`/`US2DA`/`US3DA`/`US2DAC`/`US3DAC` section registries,
 2. read coded-section designations from the C++ `TokenRegistry<vec>` tables so completion, hover and diagnostics cover every accepted shape, including the adjusted registries,
 3. fix the Python exporters to emit the command word (`section EU2D IPE300 9 ...`) and to place a designation between the keyword and the tag,

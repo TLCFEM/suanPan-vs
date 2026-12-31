@@ -5554,7 +5554,7 @@
     "body": [
       "reset"
     ],
-    "description": "reset domain",
+    "description": "Reset the model (default) or any combination of model, warning(s) and error(s). Example: reset warnings errors",
     "prefix": "reset"
   },
   "response_spectrum": {

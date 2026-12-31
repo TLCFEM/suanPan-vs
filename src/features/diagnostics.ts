@@ -2,6 +2,7 @@ import * as vscode from 'vscode';
 
 import { Runtime } from '../core/cache';
 import { findSymbol, referenceAt } from '../core/model';
+import { resetTarget } from '../core/reset';
 import { warnToken } from './util';
 
 /** Register model diagnostics. */
@@ -43,6 +44,14 @@ export function registerDiagnostics(context: vscode.ExtensionContext, runtime: R
             }
 
             if (!command) continue;
+
+            if (command.name === 'reset') {
+                for (const token of statement.tokens.slice(1)) {
+                    if (!token.value.startsWith('$') && !resetTarget(token.value)) {
+                        diagnostics.push(warnToken(token, `Unknown reset target "${token.value}". Expected model, warnings or errors.`));
+                    }
+                }
+            }
 
             const typeIndex = runtime.database.typeTokenIndex(statement.verb);
             if (typeIndex !== undefined && runtime.database.typesFor(statement.verb).length > 0) {
