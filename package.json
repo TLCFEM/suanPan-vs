@@ -70,7 +70,7 @@
         },
         "suanpan.directory": {
           "default": "",
-          "description": "Working directory, leave empty to use the folder of the model file.",
+          "description": "Working directory relative to the model folder or absolute. Container runs require the model to be inside this directory.",
           "ignoreSync": true,
           "type": "string"
         },

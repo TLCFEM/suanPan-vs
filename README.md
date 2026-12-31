@@ -71,7 +71,7 @@ load objects from other files or external modules.
 | `suanpan.color` | `true` | Enable colorized output. |
 | `suanpan.container` | `docker` | Container runtime executable (`docker`, `podman`, `nerdctl`, or a full path). |
 | `suanpan.cpus` | `0` | Logical cores used in the container (0 = all). |
-| `suanpan.directory` | `""` | Working directory (empty = folder of the model). |
+| `suanpan.directory` | `""` | Working directory relative to the model folder or absolute. Container runs require the model to be inside this directory. |
 | `suanpan.docker` | `false` | Run the model in a container. |
 | `suanpan.image` | `tlcfem/suanpan` | Container image. |
 | `suanpan.path` | `""` | Path to the suanPan executable. |

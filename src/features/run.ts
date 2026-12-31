@@ -2,16 +2,7 @@ import * as os from 'os';
 import * as path from 'path';
 import * as vscode from 'vscode';
 
-function quote(value: string): string {
-    if (!value.startsWith('"')) value = `"${value}`;
-    if (!value.endsWith('"')) value += '"';
-    return value;
-}
-
-/** Quote a command only when it contains whitespace. */
-function quoteExecutable(value: string): string {
-    return /\s/.test(value) ? quote(value) : value;
-}
+import { buildLaunch } from '../core/launch';
 
 function configuration() {
     return vscode.workspace.getConfiguration('suanpan');
@@ -70,6 +61,10 @@ export function registerRun(context: vscode.ExtensionContext): void {
         vscode.commands.registerCommand('suanpan.run', async () => {
             const editor = vscode.window.activeTextEditor;
             if (!editor) return;
+            if (!vscode.workspace.isTrusted) {
+                vscode.window.showErrorMessage('Trust this workspace before running suanPan.');
+                return;
+            }
 
             const saved = await editor.document.save();
             if (!saved) return;
@@ -86,42 +81,32 @@ export function registerRun(context: vscode.ExtensionContext): void {
                 config.get<string>('directory') || path.dirname(modelFile);
 
             let cpus = config.get<number>('cpus') || 0;
-            const available = os.cpus().length;
+            const available = os.availableParallelism();
             if (cpus <= 0 || cpus > available) cpus = available;
 
-            let executable: string;
-            if (docker) {
-                executable = 'sp';
-            } else {
-                executable = config.get<string>('path') || '';
-                if (!executable) {
-                    void ensureExecutablePath();
-                    vscode.window.showErrorMessage(
-                        'suanPan executable not found. Please set the path in the settings.'
-                    );
-                    return;
-                }
-                executable = quote(executable);
+            if (!docker && !config.get<string>('path')) await ensureExecutablePath();
+            const executable = configuration().get<string>('path') || '';
+            if (!docker && !executable) return;
+
+            const flags: string[] = [];
+            if (!color) flags.push('-nc');
+            if (verbose) flags.push('-vb');
+
+            let launch;
+            try {
+                launch = buildLaunch(modelFile, workingDirectory, executable, flags,
+                    docker ? { runtime: container, image, cpus } : undefined);
+            } catch (error) {
+                vscode.window.showErrorMessage(String(error));
+                return;
             }
 
-            if (!color) executable += ' -nc';
-            if (verbose) executable += ' -vb';
-
-            const directory = quote(workingDirectory);
-            const fileName = path.basename(modelFile);
-
-            const command = docker
-                ? `${quoteExecutable(container)} run --rm --cpus=${cpus} -v ${directory}:/dirty -w /dirty ${image} ${executable} -f ${fileName}`
-                : process.platform === 'win32'
-                  ? `cd ${directory}; ${executable} -f ${quote(modelFile)}`
-                  : `cd ${directory} && ${executable} -f ${quote(modelFile)}`;
-
             const task = new vscode.Task(
-                { type: 'shell' },
+                { type: 'process' },
                 vscode.TaskScope.Workspace,
-                fileName,
+                path.basename(modelFile),
                 'suanPan',
-                new vscode.ShellExecution(command)
+                new vscode.ProcessExecution(launch.executable, launch.args, { cwd: launch.cwd })
             );
 
             await vscode.tasks.executeTask(task);
