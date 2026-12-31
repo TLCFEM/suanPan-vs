@@ -8,7 +8,7 @@ remember it as the current integrator/solver of the domain.
 from __future__ import annotations
 
 import warnings
-from typing import Annotated, Literal
+from typing import Literal
 
 from pydantic import BaseModel, Field, model_validator
 
@@ -184,6 +184,7 @@ class RayleighNewmark(Newmark):
             warnings.warn(
                 "all Rayleigh damping factors are zero, consider plain Newmark",
                 UserWarning,
+                stacklevel=2,
             )
         return self
 

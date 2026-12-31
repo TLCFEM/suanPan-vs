@@ -315,3 +315,13 @@ class TestBaseContract:
     def test_object_repr(self):
         obj = T2D2(tag=7, node_tags=[1, 2], material_tag=1, area=10)
         assert "T2D2" in repr(obj) or "SuanpanObject" in repr(obj)
+
+
+def test_family_exports_cover_registered_classes():
+    from suanpan import element, material, section
+
+    for family in (element, material, section):
+        command = family.__name__.split(".")[-1]
+        exported = {getattr(family, name) for name in family.__all__}
+        assert set(iter_classes(command)) <= exported
+        assert all(cls.__module__.startswith(family.__name__) for cls in exported)

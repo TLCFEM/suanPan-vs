@@ -149,6 +149,8 @@ class SuanpanObject(BaseModel):
     """Base class of every object representable in a suanPan input file."""
 
     model_config = ConfigDict(
+        # Most analyses instantiate only a few of the hundreds of registered types.
+        defer_build=True,
         extra="forbid",
         validate_assignment=True,
         validate_default=True,
@@ -349,7 +351,7 @@ def find_class(keyword: str, command: str | None = None) -> type[SuanpanObject] 
 def iter_classes(command: str | None = None) -> list[type[SuanpanObject]]:
     """List registered classes, optionally filtered by command word."""
     seen: dict[int, type[SuanpanObject]] = {}
-    for (cmd, key), cls in _REGISTRY.items():
+    for (cmd, _), cls in _REGISTRY.items():
         if command is not None and cmd != command.lower():
             continue
         seen[id(cls)] = cls

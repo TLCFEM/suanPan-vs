@@ -3,6 +3,7 @@
 ``section <keyword> <tag> <parameters...>``
 """
 
-from suanpan.section._generated import *
-from suanpan.section._generated import Section
-from suanpan.section._special import *
+from suanpan.section import _generated
+from suanpan.section._generated import *  # noqa: F403
+
+__all__ = [*_generated.__all__]

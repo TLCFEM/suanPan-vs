@@ -180,9 +180,9 @@ class ConcreteK4(Material):
         ]
         parts += format_value(self.pool)
         trio_set = (
-            self.enable_damage != True,
-            self.enable_crack_closing != True,
-            self.objective_damage != False,
+            not self.enable_damage,
+            not self.enable_crack_closing,
+            self.objective_damage,
         )
         if any(trio_set):
             # a trailing group requires the density slot to be filled

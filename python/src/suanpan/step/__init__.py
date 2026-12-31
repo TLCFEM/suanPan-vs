@@ -10,8 +10,6 @@ C++ parser expects.
 
 from __future__ import annotations
 
-from typing import Literal
-
 from pydantic import Field, model_validator
 
 from suanpan.base import SuanpanObject, format_value

@@ -27,6 +27,7 @@ Usage::
 from __future__ import annotations
 
 import argparse
+import ast
 import keyword as py_keyword
 import os
 import re
@@ -457,7 +458,9 @@ def format_source(content: str) -> str:
     """
     ruff = shutil.which("ruff")
     if ruff is None:
-        raise SystemExit("Install ruff from the Python dev dependencies before generating.")
+        raise SystemExit(
+            "Install ruff from the Python dev dependencies before generating."
+        )
     try:
         result = subprocess.run(
             [ruff, "format", "--stdin-filename", "generated.py", "-"],
@@ -487,7 +490,7 @@ def render(family: str, cpp: str, classes: list[str], tag_note: str) -> str:
     if pydantic:
         imports.append("from pydantic import " + ", ".join(pydantic))
         imports.append("")
-    imports.append("from suanpan.base import PositionalObject, format_value")
+    imports.append("from suanpan.base import PositionalObject")
     if formats:
         imports.append("from suanpan.toolbox.format import " + ", ".join(formats))
 
@@ -505,7 +508,11 @@ def render(family: str, cpp: str, classes: list[str], tag_note: str) -> str:
         ),
         imports="\n".join(imports),
     )
-    return header + "\n\n" + body
+    source = header + "\n\n" + body
+    exports = [
+        node.name for node in ast.parse(source).body if isinstance(node, ast.ClassDef)
+    ]
+    return source + f"\n\n__all__ = {exports!r}\n"
 
 
 def merge_specs(*specs: dict[str, Entry]) -> dict[str, Entry]:
@@ -520,7 +527,9 @@ def merge_specs(*specs: dict[str, Entry]) -> dict[str, Entry]:
 
 def is_stub(entry: Entry) -> bool:
     """Whether a spec entry only records an out-of-range handler."""
-    return not entry.params and not entry.rest and "outside assigned range" in entry.notes
+    return (
+        not entry.params and not entry.rest and "outside assigned range" in entry.notes
+    )
 
 
 def spec_lookup(specs: dict[str, Entry], keyword: str) -> str | None:

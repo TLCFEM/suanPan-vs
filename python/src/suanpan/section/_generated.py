@@ -18,7 +18,7 @@ from __future__ import annotations
 
 from pydantic import Field, field_validator
 
-from suanpan.base import PositionalObject, format_value
+from suanpan.base import PositionalObject
 from suanpan.toolbox.format import FloatList, IntList
 
 
@@ -988,3 +988,61 @@ class US3DAC(Section):
     int_pt: int = Field(default=6, description="int_pt")
     eccentricity_y: float = Field(default=0.0, description="eccentricity_y")
     eccentricity_z: float = Field(default=0.0, description="eccentricity_z")
+
+
+__all__ = [
+    "Section",
+    "Box2D",
+    "Box3D",
+    "Cell2D",
+    "Bar2D",
+    "Cell3D",
+    "Bar3D",
+    "Cell3DOS",
+    "Circle1D",
+    "Circle2D",
+    "Circle3D",
+    "CircularHollow2D",
+    "CircularHollow3D",
+    "Fibre1D",
+    "Fibre2D",
+    "Fibre3D",
+    "Fibre3DOS",
+    "HSection2D",
+    "ISection2D",
+    "ISection3D",
+    "ISection2DC",
+    "ISection3DC",
+    "Rectangle1D",
+    "Rectangle2D",
+    "Rectangle3D",
+    "TrussSection",
+    "TSection2D",
+    "TSection3D",
+    "TSection2DC",
+    "TSection3DC",
+    "NM2D1",
+    "NM2D2",
+    "NM2D3",
+    "NM3D1",
+    "NM3D2",
+    "NM3D3",
+    "NM2D3K",
+    "NM3D3K",
+    "EU2D",
+    "EU3D",
+    "NZ2D",
+    "NZ3D",
+    "US2D",
+    "US3D",
+    "US2DC",
+    "US3DC",
+    "EU2DA",
+    "EU3DA",
+    "NZ2DA",
+    "NZ3DA",
+    "US2DA",
+    "US3DA",
+    "US2DAC",
+    "US3DAC",
+]
