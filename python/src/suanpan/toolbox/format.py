@@ -30,7 +30,13 @@ def _coerce_sequence(value: Any) -> list[Any]:
 
 def as_int_list(value: Any) -> list[int]:
     """Coerce assorted inputs into a list of integers."""
-    return [int(v) for v in _coerce_sequence(value)]
+    result = []
+    for item in _coerce_sequence(value):
+        number = int(item)
+        if not isinstance(item, str) and number != item:
+            raise ValueError(f"expected an integer, received {item!r}")
+        result.append(number)
+    return result
 
 
 def as_float_list(value: Any) -> list[float]:

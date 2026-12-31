@@ -126,7 +126,7 @@ class TestMass:
         )
         with pytest.raises(ValueError):
             cls(**args)
-        for invalid in ([], [0], [1, limit + 1]):
+        for invalid in ([], [0], [1.5], [1, limit + 1]):
             with pytest.raises(ValueError):
                 cls(**args, dof_tags=invalid)
 

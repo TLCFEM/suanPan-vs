@@ -246,3 +246,21 @@ class TestRunner:
         with pytest.raises(ValueError, match="different files"):
             runner.prepare("exit", "case", ExecutionOptions(output_file="./model.supan"))
         assert not (tmp_path / "case").exists()
+
+
+@pytest.mark.skipif(not os.environ.get("SUANPAN_EXE"), reason="set SUANPAN_EXE for live tests")
+def test_mass_commands_with_suanpan(tmp_path):
+    from suanpan.domain import NodalMass, Node
+    from suanpan.element import Mass, Mass2D, Mass3D
+
+    model = Model(nodes=[Node(tag=1, coordinate=[0, 0, 0])])
+    model.add(NodalMass(tag=1, node_tag=1, magnitude=10, dof="pinned"))
+    for tag, cls in enumerate((Mass2D, Mass, Mass3D), start=2):
+        model.add(cls(tag=tag, node=1, magnitude=10, dof_tags=[1, 2]))
+    text = model.export_text() + "reset warnings errors\npeek element 1 2 3 4\nexit\n"
+    result = Runner(work_root=tmp_path, timeout=15).run(
+        text, "case 1", ExecutionOptions(input_file="inputs/model test.sup", no_color=True)
+    )
+    assert result.ok, result.stderr
+    # suanPan can exit successfully after rejecting an input command.
+    assert result.stdout.count("A point mass element.") == 4, result.stdout
