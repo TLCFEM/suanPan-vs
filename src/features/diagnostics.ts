@@ -11,7 +11,7 @@ export function registerDiagnostics(context: vscode.ExtensionContext, runtime: R
     context.subscriptions.push(collection);
 
     const refresh = (document: vscode.TextDocument) => {
-        const configuration = vscode.workspace.getConfiguration('suanpan');
+        const configuration = vscode.workspace.getConfiguration('suanpan', document.uri);
         if (!configuration.get<boolean>('diagnostics.enable', true)) {
             collection.delete(document.uri);
             return;
@@ -116,11 +116,17 @@ export function registerDiagnostics(context: vscode.ExtensionContext, runtime: R
         collection.set(document.uri, diagnostics);
     };
 
-    if (vscode.window.activeTextEditor?.document.languageId === 'suanPan') {
-        refresh(vscode.window.activeTextEditor.document);
-    }
+    const refreshAll = () => {
+        for (const document of vscode.workspace.textDocuments) {
+            if (document.languageId === 'suanPan') refresh(document);
+        }
+    };
+    refreshAll();
 
     context.subscriptions.push(
+        vscode.workspace.onDidChangeConfiguration(event => {
+            if (event.affectsConfiguration('suanpan.diagnostics')) refreshAll();
+        }),
         vscode.workspace.onDidOpenTextDocument(document => {
             if (document.languageId === 'suanPan') refresh(document);
         }),
