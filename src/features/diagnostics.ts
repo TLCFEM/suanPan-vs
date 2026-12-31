@@ -82,11 +82,10 @@ export function registerDiagnostics(context: vscode.ExtensionContext, runtime: R
             if (unknownType && containerType) {
                 const container = statement.tokens[1].value;
                 const designation = statement.tokens[2];
-                const names = runtime.database.designationNamesFor(container);
                 if (
-                    names.length > 0 &&
+                    runtime.database.isCodedSection(container) &&
                     !designation.value.startsWith('$') &&
-                    !names.some(name => name.toLowerCase() === designation.value.toLowerCase())
+                    !runtime.database.hasDesignation(container, designation.value)
                 ) {
                     diagnostics.push(
                         warnToken(

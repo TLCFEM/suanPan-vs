@@ -1,4 +1,4 @@
-import { CommandDatabase, TYPED_CATEGORIES } from './database';
+import { CommandDatabase } from './database';
 import { ParsedDocument, Statement, SourceToken } from './parser';
 
 export interface SymbolInfo {
@@ -64,7 +64,7 @@ export function tagTokenIndex(statement: Statement, database: CommandDatabase): 
         return 1;
     }
 
-    if (command.category && TYPED_CATEGORIES.has(command.category)) {
+    if (command.category && database.isTypedCategory(command.category)) {
         const numeric = (index: number) => !!statement.tokens[index] && /^\d+$/.test(statement.tokens[index].value);
         // Shorthand commands (`fix`, `cload`, `nodegroup`, ...) use their own
         // name in place of the type keyword, so the tag follows immediately.
@@ -132,7 +132,7 @@ export function buildModel(parsed: ParsedDocument, database: CommandDatabase): M
         if (
             typeName === undefined &&
             command.category &&
-            TYPED_CATEGORIES.has(command.category) &&
+            database.isTypedCategory(command.category) &&
             command.name !== command.category
         ) {
             // Shorthand commands (`fix`, `cload`, `nodegroup`) name the type

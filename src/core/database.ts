@@ -38,12 +38,6 @@ interface RawSnippet {
     body?: string[];
 }
 
-/**
- * Categories whose `command <Type> <tag> ...` layout has a type keyword.
- * Populated from the database by `CommandDatabase.load()`.
- */
-export const TYPED_CATEGORIES = new Set<string>();
-
 /** Commands with a tag layout outside the typed `command <Type> <tag>` form. */
 const SPECIAL_TAG_CATEGORIES = new Set(['initial', 'recorder']);
 
@@ -112,8 +106,9 @@ export class CommandDatabase {
     private readonly designations = new Map<string, SnippetEntry[]>();
 
     /** Coded-section designation tables read from the C++ parser. */
-    private readonly sectionTables = new Map<string, string[]>();
-    private readonly sectionContainers = new Map<string, string[]>();
+    private readonly sectionNames = new Map<string, Map<string, string>>();
+    private readonly typedCategories = new Set<string>();
+    private readonly typeIndexes = new Map<CommandInfo, Map<string, TypeInfo>>();
     private readonly designationEntries = new Map<string, SnippetEntry>();
 
     private constructor(version: string) {
@@ -128,9 +123,17 @@ export class CommandDatabase {
 
         const result = new CommandDatabase(database.version);
 
-        TYPED_CATEGORIES.clear();
         for (const command of database.commands) {
             result.all.push(command);
+            if (command.types) {
+                const index = new Map<string, TypeInfo>();
+                for (const type of command.types) {
+                    for (const spelling of [type.name, ...(type.aliases ?? [])]) {
+                        index.set(spelling.toLowerCase(), type);
+                    }
+                }
+                result.typeIndexes.set(command, index);
+            }
             result.commands.set(command.name.toLowerCase(), command);
             for (const alias of command.aliases) result.commands.set(alias.toLowerCase(), command);
             if (
@@ -139,25 +142,26 @@ export class CommandDatabase {
                 command.name === command.category &&
                 !SPECIAL_TAG_CATEGORIES.has(command.category)
             ) {
-                TYPED_CATEGORIES.add(command.category);
+                result.typedCategories.add(command.category);
             }
         }
         result.all.sort((a, b) => a.name.localeCompare(b.name));
+
+        const sections = database.section_designations;
+        if (sections) {
+            for (const [container, tables] of Object.entries(sections.containers)) {
+                const names = new Map<string, string>();
+                for (const table of tables) {
+                    for (const name of sections.tables[table]) names.set(name.toLowerCase(), name);
+                }
+                result.sectionNames.set(container.toLowerCase(), names);
+            }
+        }
 
         const snippetFolder = path.join(extensionRoot, 'syntaxes');
         for (const file of fs.readdirSync(snippetFolder).filter(name => name.endsWith('.json')).sort()) {
             const snippets = JSON.parse(fs.readFileSync(path.join(snippetFolder, file), 'utf8')) as Record<string, RawSnippet>;
             for (const raw of Object.values(snippets)) result.addSnippet(raw);
-        }
-
-        const designations = database.section_designations;
-        if (designations) {
-            for (const [name, values] of Object.entries(designations.tables)) {
-                result.sectionTables.set(name.toLowerCase(), values);
-            }
-            for (const [container, tables] of Object.entries(designations.containers)) {
-                result.sectionContainers.set(container.toLowerCase(), tables);
-            }
         }
 
         return result;
@@ -195,6 +199,12 @@ export class CommandDatabase {
         }
 
         const trigger = entry.prefix.toLowerCase();
+        if (isDesignation) {
+            const container = words[1].toLowerCase();
+            const names = this.sectionNames.get(container);
+            if (names && !names.has(trigger)) return;
+            this.designationEntries.set(`${container}:${trigger}`, entry);
+        }
         if (trigger) {
             const bucket = this.snippetsByTrigger.get(trigger) ?? [];
             bucket.push(entry);
@@ -240,10 +250,14 @@ export class CommandDatabase {
 
     /** Resolve a type keyword for the given command. */
     findType(commandName: string, token: string): TypeInfo | undefined {
-        const lower = token.toLowerCase();
-        return this.typesFor(commandName).find(
-            type => type.name.toLowerCase() === lower || type.aliases?.some(alias => alias.toLowerCase() === lower)
-        );
+        const command = this.findCommand(commandName);
+        if (!command) return undefined;
+        const owner = !command.types && command.category === 'recorder' ? this.findCommand('recorder') : command;
+        return owner && this.typeIndexes.get(owner)?.get(token.toLowerCase());
+    }
+
+    isTypedCategory(category: string): boolean {
+        return this.typedCategories.has(category);
     }
 
     /** Index of the recorder type keyword, or -1 for other commands. */
@@ -277,17 +291,8 @@ export class CommandDatabase {
         const equivalents = new Set(unique.map(name => name.toLowerCase()));
 
         if (lowerVerb === 'section' && tokens.length > 2) {
-            for (const candidate of this.snippetsByTrigger.get(tokens[2].toLowerCase()) ?? []) {
-                if (candidate.verb === 'section' && candidate.typeName?.toLowerCase() === tokens[1].toLowerCase()) {
-                    return alignSnippet(candidate, tokens, equivalents);
-                }
-            }
-            // Designations documented only in the C++ tables (newly added
-            // shapes, adjusted registries) reuse the container template.
-            if (this.designationNamesFor(tokens[1]).some(name => name.toLowerCase() === tokens[2].toLowerCase())) {
-                const entry = this.designationEntry(tokens[1], tokens[2]);
-                if (entry) return alignSnippet(entry, tokens, equivalents);
-            }
+            const entry = this.designationEntry(tokens[1], tokens[2]);
+            if (entry) return alignSnippet(entry, tokens, equivalents);
         }
 
         // Recorder types such as `recorder 1 hdf5 Modal U1` place the type
@@ -338,21 +343,18 @@ export class CommandDatabase {
     /** Every designation accepted by a coded section container. */
     designationNamesFor(container: string): string[] {
         const key = container.toLowerCase();
-        const names: string[] = [];
-        const seen = new Set<string>();
-        const add = (name: string) => {
-            const lower = name.toLowerCase();
-            if (!lower || seen.has(lower)) return;
-            seen.add(lower);
-            names.push(name);
-        };
+        const names = this.sectionNames.get(key);
+        return names ? [...names.values()] : (this.designations.get(key) ?? []).map(entry => entry.prefix);
+    }
 
-        for (const table of this.sectionContainers.get(key) ?? []) {
-            for (const name of this.sectionTables.get(table.toLowerCase()) ?? []) add(name);
-        }
-        // Keep manual snippets even if the C++ table no longer lists them.
-        for (const entry of this.designations.get(key) ?? []) add(entry.prefix);
-        return names;
+    hasDesignation(container: string, name: string): boolean {
+        return this.sectionNames.get(container.toLowerCase())?.has(name.toLowerCase()) ??
+            this.designationEntries.has(`${container.toLowerCase()}:${name.toLowerCase()}`);
+    }
+
+    isCodedSection(container: string): boolean {
+        const key = container.toLowerCase();
+        return this.sectionNames.has(key) || this.designations.has(key);
     }
 
     /** Named section designations for a container such as `NZ2D`. */
@@ -373,14 +375,10 @@ export class CommandDatabase {
         const cached = this.designationEntries.get(key);
         if (cached) return cached;
 
-        const documented = (this.designations.get(container.toLowerCase()) ?? []).find(
-            entry => entry.prefix.toLowerCase() === designation.toLowerCase()
-        );
-        if (documented) {
-            this.designationEntries.set(key, documented);
-            return documented;
-        }
-
+        const canonical = this.sectionNames.get(container.toLowerCase())?.get(designation.toLowerCase());
+        if (!canonical) return undefined;
+        designation = canonical;
+        container = this.findType('section', container)?.name ?? container;
         const prototype = this.designationPrototype(container);
         if (!prototype) return undefined;
 
@@ -411,7 +409,7 @@ export class CommandDatabase {
         if (exact) return exact;
         // Adjusted coded sections append `A` to the nominal container name.
         const base = key.replace('a', '');
-        if (base === key || !this.sectionContainers.has(base)) return undefined;
+        if (base === key || !this.isCodedSection(base)) return undefined;
         return (
             this.snippetsByCommandType.get(`section:${base}`) ?? this.designations.get(base)?.[0]
         );

@@ -1,7 +1,9 @@
 import * as assert from 'assert';
+import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
 
-import { CommandDatabase, CommandInfo, TYPED_CATEGORIES } from '../../core/database';
+import { CommandDatabase, CommandInfo } from '../../core/database';
 import { buildModel, findSymbol, referenceAt, symbolsOf, tagTokenIndex } from '../../core/model';
 import { parseDocument, statementAt, tokenAt, tokenIndex } from '../../core/parser';
 import { SnippetEntry } from '../../core/snippets';
@@ -308,6 +310,29 @@ suite('command database', () => {
         assert.strictEqual(material?.tokenIndex, 5);
     });
 
+    test('isolates category and designation indexes between databases', () => {
+        const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'suanpan-'));
+        try {
+            fs.mkdirSync(path.join(folder, 'data'));
+            fs.mkdirSync(path.join(folder, 'syntaxes'));
+            fs.writeFileSync(path.join(folder, 'data/database.json'), JSON.stringify({
+                version: 'test', commands: [],
+                section_designations: { tables: { shapes: ['New'] }, containers: { EU2D: ['shapes'] } },
+            }));
+            fs.writeFileSync(path.join(folder, 'syntaxes/test.json'), JSON.stringify({
+                stale: { prefix: 'Old', body: ['section EU2D Old 1'] },
+            }));
+            const other = CommandDatabase.load(folder);
+            assert.ok(!other.isTypedCategory('material'));
+            assert.ok(database.isTypedCategory('material'));
+            assert.ok(other.hasDesignation('eu2d', 'NEW'));
+            assert.ok(!other.hasDesignation('EU2D', 'Old'));
+            assert.ok(database.hasDesignation('eu2d', 'ipe300'));
+        } finally {
+            fs.rmSync(folder, { recursive: true, force: true });
+        }
+    });
+
     test('recognises named section designations', () => {
         assert.ok(database.designationsFor('NZ2D').length > 0);
         assert.ok(database.designationsFor('EU3D').length > 0);
@@ -321,7 +346,7 @@ suite('command database', () => {
         assert.ok(database.designationNamesFor('US3DA').includes('WT22X204'));
         assert.ok(!database.designationNamesFor('US3D').includes('WT22X204'));
 
-        const snippet = database.snippetFor('section', ['section', 'US2DA', 'WT22X204', '4', '1', '10']);
+        const snippet = database.snippetFor('section', ['section', 'us2da', 'wt22x204', '4', '1', '10']);
         assert.ok(snippet);
         assert.match(snippet?.templates[0] ?? '', /^section US2DA WT22X204 /);
     });
@@ -547,7 +572,7 @@ suite('document model', () => {
             assert.strictEqual(symbol.category, category, text);
             assert.strictEqual(symbol.tag, 1, text);
             assert.strictEqual(symbol.statement.verb, statement.verb, text);
-            if (TYPED_CATEGORIES.has(category) || category === 'recorder') {
+            if (database.isTypedCategory(category) || category === 'recorder') {
                 assert.ok(symbol.typeName, `no type name for ${text}`);
             }
             checked++;
