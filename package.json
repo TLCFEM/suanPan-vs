@@ -180,6 +180,7 @@
     "database": "python3 scripts/generate_database.py",
     "lint": "eslint src",
     "pretest": "npm run compile && npm run lint",
+    "test:unit": "npm run pretest && mocha --ui tdd \"out/test/suite/**/*.test.js\"",
     "test": "node ./out/test/runTest.js",
     "vscode:prepublish": "npm run compile",
     "watch": "tsc --watch -p ./"

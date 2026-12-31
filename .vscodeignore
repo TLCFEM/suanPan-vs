@@ -16,3 +16,8 @@ vsc-extension-quickstart.md
 
 # build tooling
 eslint.config.mjs
+.github/**
+.ruff_cache/**
+.pytest_cache/**
+opencode.json
+pnpm-workspace.yaml

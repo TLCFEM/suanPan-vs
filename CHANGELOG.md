@@ -3,6 +3,9 @@
 ## Unreleased
 
 - Sync with suanPan 4.4.1 (1d7d131a) and support completion and diagnostics for reset targets.
+- Pass model paths as literal arguments and preserve nested paths in container runs.
+- Restrict Python cleanup to the analysis folder and refuse to overwrite input files.
+- Refresh diagnostics after settings changes and test the extension core and Python package before packaging.
 
 1. sync the command database and Python classes with suanPan 4.3.1, including the adjusted `EU2DA`/`EU3DA`/`NZ2DA`/`NZ3DA`/`US2DA`/`US3DA`/`US2DAC`/`US3DAC` section registries,
 2. read coded-section designations from the C++ `TokenRegistry<vec>` tables so completion, hover and diagnostics cover every accepted shape, including the adjusted registries,

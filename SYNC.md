@@ -50,7 +50,7 @@ reviewed by hand.
    npm install
    ```
 
-   CI uses Node 24 and the repository pins Node 26.13.0 via Volta for local
+   CI uses Node 24 and the repository pins Node 26.15.0 via Volta for local
    development; the extension tests also need an X server (see
    [Verification](#verification)).
 
@@ -238,7 +238,7 @@ cd ..
 npm test
 ```
 
-`npm test` runs `compile`, `lint`, then the VS Code extension tests. On a
+Use `npm run test:unit` for the headless core suite. `npm test` runs `compile`, `lint`, then the VS Code extension tests. On a
 headless Linux host use:
 
 ```bash
