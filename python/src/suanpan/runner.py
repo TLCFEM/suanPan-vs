@@ -4,7 +4,7 @@ The runners write an input file into a dedicated per-analysis folder
 (the "analysis folder") and invoke the executable with its command line
 interface:
 
-    suanPan [-v] [-np] [-nc] [-nu] [-f INPUT_FILE] [-o OUTPUT_FILE]
+    suanPan [-vb] [-np] [-nc] [-nu] [-f INPUT_FILE] [-o OUTPUT_FILE]
 
 which mirrors ``Toolbox/argument.cpp``.  Customisable folders make batch
 and parallel runs straightforward: every analysis gets its own working
@@ -15,7 +15,6 @@ from __future__ import annotations
 
 import os
 import shutil
-import stat
 import subprocess
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field
@@ -100,7 +99,9 @@ class Runner:
         timeout: float | None = None,
     ) -> None:
         self.executable = self._resolve_executable(executable)
-        self.work_root = Path(work_root)
+        if os.path.dirname(self.executable):
+            self.executable = os.path.abspath(self.executable)
+        self.work_root = Path(work_root).absolute()
         self.timeout = timeout
 
     # ------------------------------------------------------------------ #
@@ -122,11 +123,6 @@ class Runner:
         if folder.exists():
             raise FileExistsError(f"analysis folder already exists: {folder}")
         folder.mkdir(parents=True)
-        # ensure the folder is usable regardless of a restrictive umask
-        os.chmod(
-            folder,
-            stat.S_IRWXU | stat.S_IRGRP | stat.S_IXGRP | stat.S_IROTH | stat.S_IXOTH,
-        )
         return folder
 
     def _resolve_folder(self, folder: str | os.PathLike) -> Path:
@@ -153,15 +149,22 @@ class Runner:
         )
         if not input_path.is_absolute():
             input_path = folder / input_path
+        input_path.parent.mkdir(parents=True, exist_ok=True)
         text = model.export_text() if isinstance(model, Model) else str(model)
-        input_path.write_text(text)
-        # keep the input readable for other users (custom folders may be
-        # shared by batch runs with different umasks)
-        os.chmod(input_path, stat.S_IRUSR | stat.S_IWUSR | stat.S_IRGRP | stat.S_IROTH)
+        with input_path.open("x", encoding="utf-8") as stream:
+            stream.write(text)
         return input_path
 
-    def command_line(self, input_path: Path, options: ExecutionOptions) -> list[str]:
-        return [self.executable, *options.to_args(input_path.parent)]
+    def command_line(
+        self, input_path: Path, options: ExecutionOptions, *, folder: Path | None = None
+    ) -> list[str]:
+        if folder is None:
+            folder = input_path.parent
+            name = Path(options.input_file)
+            if not name.is_absolute():
+                for _ in name.parts[1:]:
+                    folder = folder.parent
+        return [self.executable, *options.to_args(folder)]
 
     def run(
         self,
@@ -176,27 +179,29 @@ class Runner:
         with care when recorders write results into it.
         """
         options = options or ExecutionOptions()
+        folder = self._resolve_folder(folder)
         input_path = self.prepare(model, folder, options)
-        argv = self.command_line(input_path, options)
-        completed = subprocess.run(
-            argv,
-            cwd=input_path.parent,
-            capture_output=True,
-            text=True,
-            timeout=self.timeout,
-            check=False,
-        )
-        result = RunResult(
-            folder=input_path.parent,
+        argv = self.command_line(input_path, options, folder=folder)
+        try:
+            completed = subprocess.run(
+                argv,
+                cwd=folder,
+                capture_output=True,
+                text=True,
+                timeout=self.timeout,
+                check=False,
+            )
+        finally:
+            if cleanup:
+                shutil.rmtree(folder)
+        return RunResult(
+            folder=folder,
             input_file=input_path,
             returncode=completed.returncode,
             stdout=completed.stdout,
             stderr=completed.stderr,
             command=argv,
         )
-        if cleanup:
-            shutil.rmtree(result.folder, ignore_errors=True)
-        return result
 
     def run_many(
         self,

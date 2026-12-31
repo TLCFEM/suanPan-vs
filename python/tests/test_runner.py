@@ -200,3 +200,32 @@ class TestRunner:
         runner = Runner(executable=str(tmp_path / "no-such-binary"))
         with pytest.raises(FileNotFoundError):
             runner.run("node 1 0 0", tmp_path / "case")
+
+    def test_external_input_cleanup_preserves_parent(self, tmp_path):
+        external = tmp_path / "external"
+        external.mkdir()
+        marker = external / "keep"
+        marker.touch()
+        options = ExecutionOptions(input_file=str(external / "input.sup"))
+        runner = Runner(executable="true", work_root=tmp_path)
+        result = runner.run("reset", "case", options, cleanup=True)
+        assert marker.exists()
+        assert result.input_file.read_text() == "reset"
+        assert not (tmp_path / "case").exists()
+        with pytest.raises(FileExistsError):
+            runner.prepare("exit", "other", options)
+
+    def test_relative_root_nested_input(self, tmp_path, monkeypatch):
+        monkeypatch.chdir(tmp_path)
+        runner = Runner(executable=_fake_exe(tmp_path, '#!/bin/sh\ncat "$2"\n'))
+        options = ExecutionOptions(input_file="sub/model file.sup")
+        result = runner.run("reset warnings", "case", options)
+        assert result.stdout == "reset warnings"
+        assert result.command == runner.command_line(result.input_file, options)
+        assert result.folder == tmp_path / "suanpan-runs" / "case"
+
+    def test_cleanup_on_launch_error(self, tmp_path):
+        runner = Runner(executable=str(tmp_path / "missing"), work_root=tmp_path)
+        with pytest.raises(FileNotFoundError):
+            runner.run("exit", "case", cleanup=True)
+        assert not (tmp_path / "case").exists()
