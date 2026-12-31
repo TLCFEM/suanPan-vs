@@ -21,11 +21,6 @@ function resolveTarget(statement: Statement, index: number, runtime: Runtime): T
     return reference ? { category: reference.category, tag: reference.tag } : undefined;
 }
 
-function locationOf(document: vscode.TextDocument, statement: Statement, index: number): vscode.Location {
-    const token = statement.tokens[index];
-    return new vscode.Location(document.uri, tokenRange(token));
-}
-
 /** Register find-all-references for tags. */
 export function registerReferences(context: vscode.ExtensionContext, runtime: Runtime): void {
     const provider: vscode.ReferenceProvider = {
@@ -44,33 +39,15 @@ export function registerReferences(context: vscode.ExtensionContext, runtime: Ru
 
             if (options.includeDeclaration) {
                 const symbol = findSymbol(model, target.category, target.tag);
-                if (symbol) {
-                    locations.push(
-                        new vscode.Location(
-                            document.uri,
-                            new vscode.Range(symbol.token.line, symbol.token.start, symbol.token.endLine, symbol.token.end)
-                        )
-                    );
-                }
+                if (symbol) locations.push(new vscode.Location(document.uri, tokenRange(symbol.token)));
             }
 
-            for (const candidate of model.parsed.statements) {
-                for (let index = 0; index < candidate.tokens.length; index++) {
-                    if (candidate === statement && index === tokenIndex(statement, token)) continue;
-                    const reference = referenceAt(candidate, index, runtime.database);
-                    if (!reference) continue;
-                    if (reference.category !== target.category || reference.tag !== target.tag) continue;
-                    locations.push(locationOf(document, candidate, index));
+            for (const reference of model.references) {
+                if (reference.category === target.category && reference.tag === target.tag) {
+                    locations.push(new vscode.Location(document.uri, tokenRange(reference.token)));
                 }
             }
-
-            const seen = new Set<string>();
-            return locations.filter(location => {
-                const key = `${location.range.start.line}:${location.range.start.character}`;
-                if (seen.has(key)) return false;
-                seen.add(key);
-                return true;
-            });
+            return locations;
         },
     };
 

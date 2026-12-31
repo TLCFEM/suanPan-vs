@@ -123,6 +123,10 @@ produce accurate ranges without re-scanning the text.
 * tag references resolved from argument documentation (`material tag`,
   `node i`, ...) and object-management commands (`peek node 3`).
 
+The document model collects references on the first full scan and shares them
+between diagnostics and navigation until the document changes. Hover and
+definition lookups can resolve a single argument without a full scan.
+
 This is the piece that enables understanding *relationships*: an element knows
 which material/section/node tags it uses because the manual-derived argument
 documentation says so.

@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 
 import { Runtime } from '../core/cache';
-import { findSymbol, referenceAt } from '../core/model';
+import { findSymbol } from '../core/model';
 import { resetTarget } from '../core/reset';
 import { warnToken } from './util';
 
@@ -96,19 +96,15 @@ export function registerDiagnostics(context: vscode.ExtensionContext, runtime: R
                     );
                 }
             }
+        }
 
-            if (unknownReference) {
-                for (let index = 1; index < statement.tokens.length; index++) {
-                    const reference = referenceAt(statement, index, runtime.database);
-                    if (!reference) continue;
-                    if (findSymbol(model, reference.category, reference.tag)) continue;
-                    diagnostics.push(
-                        warnToken(
-                            reference.token,
-                            `Undefined ${reference.category} ${reference.tag}.`
-                        )
-                    );
-                }
+        if (unknownReference) {
+            for (const reference of model.references) {
+                if (reference.category === 'amplitude' && reference.tag === 0) continue;
+                if (findSymbol(model, reference.category, reference.tag)) continue;
+                diagnostics.push(warnToken(
+                    reference.token, `Undefined ${reference.category} ${reference.tag}.`
+                ));
             }
         }
 

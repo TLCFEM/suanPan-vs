@@ -426,13 +426,16 @@ export class CommandDatabase {
 
     /** Argument metadata for a token position in a statement. */
     argumentFor(verb: string, tokens: string[], tokenIndex: number): SnippetArg | undefined {
-        const snippet = this.snippetFor(verb, tokens);
-        if (!snippet) return undefined;
-        const exact = snippet.args.find(arg => arg.tokenIndex === tokenIndex);
-        if (exact) return exact;
-        // Ranged arguments (`(2...9)`, `[5...]`) cover several tokens.
-        return snippet.args.find(
-            arg => arg.tokenIndex >= 0 && tokenIndex > arg.tokenIndex && tokenIndex < arg.tokenIndex + arg.count
-        );
+        return argumentAt(this.snippetFor(verb, tokens), tokenIndex);
     }
+}
+
+export function argumentAt(snippet: SnippetEntry | undefined, tokenIndex: number): SnippetArg | undefined {
+    if (!snippet) return undefined;
+    const exact = snippet.args.find(arg => arg.tokenIndex === tokenIndex);
+    if (exact) return exact;
+    // Ranged arguments (`(2...9)`, `[5...]`) cover several tokens.
+    return snippet.args.find(
+        arg => arg.tokenIndex >= 0 && tokenIndex > arg.tokenIndex && tokenIndex < arg.tokenIndex + arg.count
+    );
 }

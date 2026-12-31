@@ -1,4 +1,4 @@
-import { CommandDatabase } from './database';
+import { argumentAt, CommandDatabase } from './database';
 import { ParsedDocument, Statement, SourceToken } from './parser';
 
 export interface SymbolInfo {
@@ -16,6 +16,8 @@ export interface Model {
     definitions: SymbolInfo[];
     variables: Map<string, { name: string; statement: Statement; token: SourceToken }>;
     domains: Statement[];
+    /** Computed only when reference diagnostics or navigation request a full scan. */
+    readonly references: readonly Reference[];
 }
 
 export interface Reference {
@@ -24,25 +26,10 @@ export interface Reference {
     token: SourceToken;
 }
 
-const OBJECT_TYPES: Record<string, string> = {
-    node: 'node',
-    element: 'element',
-    material: 'material',
-    section: 'section',
-    constraint: 'constraint',
-    load: 'load',
-    amplitude: 'amplitude',
-    expression: 'expression',
-    group: 'group',
-    step: 'step',
-    solver: 'solver',
-    integrator: 'integrator',
-    converger: 'converger',
-    criterion: 'criterion',
-    recorder: 'recorder',
-    modifier: 'modifier',
-    interaction: 'interaction',
-};
+const OBJECT_TYPES = new Set([
+    'node', 'element', 'material', 'section', 'constraint', 'load', 'amplitude', 'expression',
+    'group', 'step', 'solver', 'integrator', 'converger', 'criterion', 'recorder', 'modifier', 'interaction',
+]);
 
 const OBJECT_COMMANDS = new Set(['peek', 'delete', 'erase', 'remove', 'enable', 'disable', 'mute', 'protect', 'suspend']);
 
@@ -145,7 +132,13 @@ export function buildModel(parsed: ParsedDocument, database: CommandDatabase): M
         add({ category: command.category, tag, typeName, statement, token });
     }
 
-    return { parsed, symbols, definitions, variables, domains };
+    let references: Reference[] | undefined;
+    return {
+        parsed, symbols, definitions, variables, domains,
+        get references() {
+            return references ??= parsed.statements.flatMap(statement => referencesIn(statement, database));
+        },
+    };
 }
 
 export function findSymbol(model: Model, category: string, tag: number): SymbolInfo | undefined {
@@ -157,52 +150,50 @@ export function symbolsOf(model: Model, category: string): SymbolInfo[] {
     return [...(model.symbols.get(category)?.values() ?? [])].sort((a, b) => a.tag - b.tag);
 }
 
-/**
- * Resolve a token to the object it refers to.
- *
- * Argument documentation (`material tag`, `node i`, ...) is used for ordinary
- * commands. Object management commands (`peek node 1`) are handled explicitly.
- */
+const REFERENCE_PATTERNS: Array<[RegExp, string]> = [
+    [/\bmaterial tag\b/, 'material'],
+    [/\bsection tag\b/, 'section'],
+    [/\bamplitude tag\b/, 'amplitude'],
+    // `node group tags` / `element group tags` refer to group objects.
+    [/\bgroup tags?\b|\bgroups?\b/, 'group'],
+    [/\bstep tag\b/, 'step'],
+    [/\bsolver tag\b/, 'solver'],
+    [/\bintegrator tag\b/, 'integrator'],
+    [/\bconverger tag\b/, 'converger'],
+    [/\bcriterion tag\b/, 'criterion'],
+    [/\bnode i\b|\bnode j\b|\bnode tag\b|\bnodes?\b/, 'node'],
+    [/\belement tags?\b|\bhost element tag\b|\belements? to be\b|\belements?\/nodes?\b/, 'element'],
+];
+
+/** Resolve all integer arguments with one snippet alignment per statement. */
+function referencesIn(statement: Statement, database: CommandDatabase, only?: number): Reference[] {
+    const { verb, tokens } = statement;
+    const management = OBJECT_COMMANDS.has(verb);
+    const target = management ? tokens[1]?.value.toLowerCase() : undefined;
+    if (management && (!target || !OBJECT_TYPES.has(target))) return [];
+    const snippet = management ? undefined : database.snippetFor(verb, tokens.map(token => token.value));
+    const references: Reference[] = [];
+    const definition = tagTokenIndex(statement, database);
+    const start = management ? 2 : 1;
+    const end = only === undefined ? tokens.length : Math.min(tokens.length, only + 1);
+    for (let index = Math.max(start, only ?? start); index < end; index++) {
+        if (index === definition) continue;
+        const token = tokens[index];
+        const tag = integerValue(token);
+        if (tag === undefined) continue;
+        const description = argumentAt(snippet, index)?.description.toLowerCase();
+        const category = target ?? (description && REFERENCE_PATTERNS.find(([pattern]) => pattern.test(description))?.[1]);
+        if (category) references.push({ category, tag, token });
+    }
+    return references;
+}
+
+/** Resolve one statement without forcing a document-wide reference scan. */
 export function referenceAt(
     statement: Statement,
     index: number,
     database: CommandDatabase
 ): Reference | undefined {
-    const token = statement.tokens[index];
-    const tag = integerValue(token);
-    if (!token || tag === undefined) return undefined;
-
-    if (OBJECT_COMMANDS.has(statement.verb) && index >= 2) {
-        const category = OBJECT_TYPES[statement.tokens[1]?.value.toLowerCase() ?? ''];
-        if (category) return { category, tag, token };
-        return undefined;
-    }
-
-    const argument = database.argumentFor(
-        statement.verb,
-        statement.tokens.map(item => item.value),
-        index
-    );
-    if (!argument) return undefined;
-
-    const description = argument.description.toLowerCase();
-    const mapping: Array<[RegExp, string]> = [
-        [/\bmaterial tag\b/, 'material'],
-        [/\bsection tag\b/, 'section'],
-        [/\bamplitude tag\b/, 'amplitude'],
-        // `node group tags` / `element group tags` refer to group objects.
-        [/\bgroup tags?\b|\bgroups?\b/, 'group'],
-        [/\bstep tag\b/, 'step'],
-        [/\bsolver tag\b/, 'solver'],
-        [/\bintegrator tag\b/, 'integrator'],
-        [/\bconverger tag\b/, 'converger'],
-        [/\bcriterion tag\b/, 'criterion'],
-        [/\bnode i\b|\bnode j\b|\bnode tag\b|\bnodes?\b/, 'node'],
-        [/\belement tags?\b|\bhost element tag\b|\belements? to be\b|\belements?\/nodes?\b/, 'element'],
-    ];
-    for (const [pattern, category] of mapping) {
-        if (pattern.test(description)) return { category, tag, token };
-    }
-
-    return undefined;
+    if (integerValue(statement.tokens[index]) === undefined) return undefined;
+    return referencesIn(statement, database, index)[0];
 }

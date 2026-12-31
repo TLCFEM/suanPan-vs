@@ -674,6 +674,12 @@ suite('document model', () => {
         }
     });
 
+    test('shares document references and ignores invalid management targets', () => {
+        const model = buildModel(parseDocument('peek constructor 7\npeek node 3 4'), database);
+        assert.strictEqual(model.references, model.references);
+        assert.deepStrictEqual(model.references.map(ref => ref.tag), [3, 4]);
+    });
+
     test('indexes a point mass as an element with a node reference', () => {
         const parsed = parseDocument('mass 7 3 10 1 2');
         const model = buildModel(parsed, database);
