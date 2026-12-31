@@ -16,7 +16,7 @@ from __future__ import annotations
 import os
 import shutil
 import subprocess
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -47,16 +47,19 @@ class ExecutionOptions:
     #: optional extra arguments appended verbatim
     extra_args: list[str] = field(default_factory=list)
 
+    def paths(self, folder: Path) -> tuple[Path, Path | None]:
+        """Resolve input and output against the same analysis directory."""
+        input_path = folder / self.input_file
+        output_path = folder / self.output_file if self.output_file else None
+        if output_path and input_path.resolve() == output_path.resolve():
+            raise ValueError("input and output must use different files")
+        return input_path, output_path
+
     def to_args(self, folder: Path) -> list[str]:
-        path = Path(self.input_file)
-        if not path.is_absolute():
-            path = folder / path
-        args = ["-f", str(path)]
-        if self.output_file:
-            out = Path(self.output_file)
-            if not out.is_absolute():
-                out = folder / out
-            args += ["-o", str(out)]
+        input_path, output_path = self.paths(folder)
+        args = ["-f", str(input_path)]
+        if output_path:
+            args += ["-o", str(output_path)]
         if self.no_print:
             args.append("-np")
         if self.no_color:
@@ -118,21 +121,6 @@ class Runner:
         # fall back to the bare name -- subprocess will surface the error
         return DEFAULT_EXECUTABLE
 
-    def _prepare_folder(self, folder: Path) -> Path:
-        folder = Path(folder)
-        if folder.exists():
-            raise FileExistsError(f"analysis folder already exists: {folder}")
-        folder.mkdir(parents=True)
-        return folder
-
-    def _resolve_folder(self, folder: str | os.PathLike) -> Path:
-        """Resolve an analysis folder; relative paths are taken under
-        ``work_root``."""
-        folder = Path(folder)
-        if not folder.is_absolute():
-            folder = self.work_root / folder
-        return folder
-
     def prepare(
         self,
         model: Model | str,
@@ -143,16 +131,20 @@ class Runner:
 
         ``model`` accepts a :class:`Model` or raw input file text.
         """
-        folder = self._prepare_folder(self._resolve_folder(folder))
-        input_path = Path(
-            options.input_file if options else ExecutionOptions().input_file
-        )
-        if not input_path.is_absolute():
-            input_path = folder / input_path
-        input_path.parent.mkdir(parents=True, exist_ok=True)
+        folder = self.work_root / folder
+        input_path, output_path = (options or ExecutionOptions()).paths(folder)
         text = model.export_text() if isinstance(model, Model) else str(model)
-        with input_path.open("x", encoding="utf-8") as stream:
-            stream.write(text)
+        folder.mkdir(parents=True)
+        try:
+            input_path.parent.mkdir(parents=True, exist_ok=True)
+            if output_path:
+                output_path.parent.mkdir(parents=True, exist_ok=True)
+            with input_path.open("x", encoding="utf-8") as stream:
+                stream.write(text)
+        except Exception:
+            # We own only the new analysis directory, never external inputs.
+            shutil.rmtree(folder)
+            raise
         return input_path
 
     def command_line(
@@ -179,10 +171,10 @@ class Runner:
         with care when recorders write results into it.
         """
         options = options or ExecutionOptions()
-        folder = self._resolve_folder(folder)
+        folder = self.work_root / folder
         input_path = self.prepare(model, folder, options)
-        argv = self.command_line(input_path, options, folder=folder)
         try:
+            argv = self.command_line(input_path, options, folder=folder)
             completed = subprocess.run(
                 argv,
                 cwd=folder,
@@ -214,13 +206,16 @@ class Runner:
 
         Returns results in the order of ``jobs``.
         """
-        workers = parallel if parallel else min(len(jobs), os.cpu_count() or 1)
-        results: list[RunResult | None] = [None] * len(jobs)
-        with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
-            futures = {
-                pool.submit(self.run, model, folder, options, cleanup): index
-                for index, (model, folder) in enumerate(jobs)
-            }
-            for future in as_completed(futures):
-                results[futures[future]] = future.result()
-        return [result for result in results if result is not None]
+        if not jobs:
+            return []
+        workers = min(len(jobs), parallel or os.cpu_count() or 1)
+        if workers < 1:
+            raise ValueError("parallel must be non-negative")
+
+        def execute(job: tuple[Model | str, str | os.PathLike]) -> RunResult:
+            return self.run(*job, options=options, cleanup=cleanup)
+
+        if workers == 1:
+            return [execute(job) for job in jobs]
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            return list(pool.map(execute, jobs))

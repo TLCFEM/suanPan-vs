@@ -229,3 +229,20 @@ class TestRunner:
         with pytest.raises(FileNotFoundError):
             runner.run("exit", "case", cleanup=True)
         assert not (tmp_path / "case").exists()
+
+    def test_prepare_failure_can_be_retried(self, tmp_path):
+        runner = Runner(work_root=tmp_path)
+        existing = tmp_path / "existing.sup"
+        existing.write_text("original")
+        with pytest.raises(FileExistsError):
+            runner.prepare("exit", "case", ExecutionOptions(input_file=str(existing)))
+        assert existing.read_text() == "original"
+        options = ExecutionOptions(output_file="logs/results.txt")
+        assert runner.prepare("exit", "case", options).is_file()
+        assert (tmp_path / "case/logs").is_dir()
+
+    def test_rejects_output_overwriting_input(self, tmp_path):
+        runner = Runner(work_root=tmp_path)
+        with pytest.raises(ValueError, match="different files"):
+            runner.prepare("exit", "case", ExecutionOptions(output_file="./model.supan"))
+        assert not (tmp_path / "case").exists()
