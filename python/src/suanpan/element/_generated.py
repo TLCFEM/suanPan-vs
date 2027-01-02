@@ -207,7 +207,7 @@ class C3D4(Element):
 class C3D8(Element):
     """``element C3D8`` (C++ ``new_c3d8``).
 
-    node_tags: exactly 8 node tags. reduced_scheme: only the first character is uppercased and forwarded to the constructor (default 'I'; source debug message: standard 4-point Gaussian integration scheme assumed). C3D8R (separate entry) forces 'R' and does not read this token. Invalid optional tokens abort creation.
+    node_tags: exactly 8 node tags. reduced_scheme: only the first character is uppercased and forwarded to the constructor (default 'G'; source debug message: full 8-point Gauss integration assumed). C3D8R (separate entry) forces 'R' and does not read this token. Invalid optional tokens abort creation.
     """
 
     keyword = "C3D8"
@@ -215,7 +215,7 @@ class C3D8(Element):
     tag: int = Field(description="tag")
     node_tags: IntList = Field(description="node_tags")
     material_tag: int = Field(description="material_tag")
-    reduced_scheme: str = Field(default="I", description="reduced_scheme")
+    reduced_scheme: str = Field(default="G", description="reduced_scheme")
     nonlinear: bool = Field(default=False, description="nonlinear")
     penalty: float = Field(default=1.0, description="penalty")
 
@@ -272,7 +272,7 @@ class C3D8R(Element):
 class C3D20(Element):
     """``element C3D20`` (C++ ``new_c3d20``).
 
-    node_tags: exactly 20 node tags (uvec(20)). reduced_scheme C++ default token is 'true'; when omitted a debug message notes the standard Irons 14-point integration scheme. Both switches use a non-fatal eof-guard: an invalid token only warns and the default is kept.
+    node_tags: exactly 20 node tags (uvec(20)). reduced_scheme C++ default token is 'false'; when omitted a debug message notes the full 27-point Gauss integration scheme is assumed. Both switches use a non-fatal eof-guard: an invalid token only warns and the default is kept.
     """
 
     keyword = "C3D20"
@@ -280,7 +280,7 @@ class C3D20(Element):
     tag: int = Field(description="tag")
     node_tags: IntList = Field(description="node_tags")
     material_tag: int = Field(description="material_tag")
-    reduced_scheme: bool = Field(default=True, description="reduced_scheme")
+    reduced_scheme: bool = Field(default=False, description="reduced_scheme")
     nonlinear: bool = Field(default=False, description="nonlinear")
 
     @field_validator("node_tags")
@@ -1289,7 +1289,7 @@ class F31(Element):
 class GCMQ(Element):
     """``element GCMQ`` (C++ ``new_gcmq``).
 
-    non-template new_gcmq (lines 1559-1589); objective_length fixed at -1.0; first char of int_scheme uppercased (suanpan::to_upper(int_scheme[0]))
+    non-template new_gcmq (lines 1559-1589); objective_length fixed at -1.0; int_scheme defaults to 'G'; first char of int_scheme uppercased (suanpan::to_upper(int_scheme[0]))
     """
 
     keyword = "GCMQ"
@@ -1298,7 +1298,7 @@ class GCMQ(Element):
     node_tags: IntList = Field(description="node_tags")
     material_tag: int = Field(description="material_tag")
     thickness: float = Field(default=1.0, description="thickness")
-    int_scheme: str = Field(default="I", description="int_scheme")
+    int_scheme: str = Field(default="G", description="int_scheme")
 
 
 class GCMQG(Element):

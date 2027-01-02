@@ -97,11 +97,11 @@
     - {name: tag, type: int, req: true}
     - {name: node_tags, type: int_list, req: true}
     - {name: material_tag, type: int, req: true}
-    - {name: reduced_scheme, type: bool, req: false, default: true}
+    - {name: reduced_scheme, type: bool, req: false, default: false}
     - {name: nonlinear, type: bool, req: false, default: false}
   flags: []
   rest: null
-  notes: 'node_tags: exactly 20 node tags (uvec(20)). reduced_scheme C++ default token is "true"; when omitted a debug message notes the standard Irons 14-point integration scheme. Both switches use a non-fatal eof-guard: an invalid token only warns and the default is kept.'
+  notes: 'node_tags: exactly 20 node tags (uvec(20)). reduced_scheme C++ default token is "false"; when omitted a debug message notes the full 27-point Gauss integration scheme is assumed. Both switches use a non-fatal eof-guard: an invalid token only warns and the default is kept.'
 
 - keyword: C3D4
   aliases: []
@@ -122,12 +122,12 @@
     - {name: tag, type: int, req: true}
     - {name: node_tags, type: int_list, req: true}
     - {name: material_tag, type: int, req: true}
-    - {name: reduced_scheme, type: str, req: false, default: 'I'}
+    - {name: reduced_scheme, type: str, req: false, default: 'G'}
     - {name: nonlinear, type: bool, req: false, default: false}
     - {name: penalty, type: float, req: false, default: 1.0}
   flags: []
   rest: null
-  notes: 'node_tags: exactly 8 node tags. reduced_scheme: only the first character is uppercased and forwarded to the constructor (default "I"; source debug message: standard 4-point Gaussian integration scheme assumed). C3D8R (separate entry) forces "R" and does not read this token. Invalid optional tokens abort creation.'
+  notes: 'node_tags: exactly 8 node tags. reduced_scheme: only the first character is uppercased and forwarded to the constructor (default "G"; source debug message: full 8-point Gauss integration assumed). C3D8R (separate entry) forces "R" and does not read this token. Invalid optional tokens abort creation.'
 
 - keyword: C3D8R
   aliases: []

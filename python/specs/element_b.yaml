@@ -538,10 +538,10 @@ elements:
       - {name: node_tags, type: int_list, req: true, count: 4}
       - {name: material_tag, type: int, req: true}
       - {name: thickness, type: float, req: false, default: 1.0}
-      - {name: int_scheme, type: str, req: false, default: 'I'}
+      - {name: int_scheme, type: str, req: false, default: 'G'}
     flags: []
     rest: null
-    notes: 'non-template new_gcmq (lines 1559-1589); objective_length fixed at -1.0; first char of int_scheme uppercased (suanpan::to_upper(int_scheme[0]))'
+    notes: 'non-template new_gcmq (lines 1559-1589); objective_length fixed at -1.0; int_scheme defaults to "G"; first char of int_scheme uppercased (suanpan::to_upper(int_scheme[0]))'
 
   - keyword: GCMQG
     aliases: []

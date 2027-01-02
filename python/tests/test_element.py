@@ -10,11 +10,13 @@ from suanpan.element import (
     B31OS,
     C3D8,
     C3D8R,
+    C3D20,
     CP8,
     CPS8,
     CSMQ5,
     DCP4,
     DCP4M,
+    GCMQ,
     T2D2,
     T2D2S,
     T3D2,
@@ -73,15 +75,38 @@ class TestSolid:
     def test_c3d8_example(self):
         # `element C3D8 1 1 2 3 4 5 6 7 8 1 G` from the examples
         obj = C3D8(
-            tag=1, node_tags=list(range(1, 9)), material_tag=1, reduced_scheme="G"
+            tag=1, node_tags=list(range(1, 9)), material_tag=1, reduced_scheme="I"
         )
-        assert obj.to_commands() == ["element C3D8 1 1 2 3 4 5 6 7 8 1 G"]
+        assert obj.to_commands() == ["element C3D8 1 1 2 3 4 5 6 7 8 1 I"]
 
     def test_c3d8_default_scheme(self):
-        # the optional 'I' token re-parses to the default when omitted
+        # the optional 'G' token re-parses to the default when omitted
         assert C3D8(
             tag=1, node_tags=list(range(1, 9)), material_tag=1
         ).to_commands() == ["element C3D8 1 1 2 3 4 5 6 7 8 1"]
+        assert C3D8(
+            tag=1, node_tags=list(range(1, 9)), material_tag=1, reduced_scheme="G"
+        ).to_commands() == ["element C3D8 1 1 2 3 4 5 6 7 8 1"]
+
+    def test_c3d20_default_full_integration(self):
+        node_tags = list(range(1, 21))
+        assert C3D20(tag=1, node_tags=node_tags, material_tag=1).to_commands() == [
+            f"element C3D20 1 {' '.join(map(str, node_tags))} 1"
+        ]
+        assert C3D20(
+            tag=1, node_tags=node_tags, material_tag=1, reduced_scheme=True
+        ).to_commands() == [
+            f"element C3D20 1 {' '.join(map(str, node_tags))} 1 true"
+        ]
+
+    def test_gcmq_default_scheme(self):
+        node_tags = [1, 2, 3, 4]
+        assert GCMQ(tag=1, node_tags=node_tags, material_tag=1).to_commands() == [
+            "element GCMQ 1 1 2 3 4 1"
+        ]
+        assert GCMQ(
+            tag=1, node_tags=node_tags, material_tag=1, int_scheme="I"
+        ).to_commands() == ["element GCMQ 1 1 2 3 4 1 1 I"]
 
     def test_c3d8r_forces_reduced(self):
         obj = C3D8R(tag=1, node_tags=list(range(1, 9)), material_tag=1)

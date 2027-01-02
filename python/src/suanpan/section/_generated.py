@@ -49,7 +49,7 @@ class Box2D(Section):
 class Box3D(Section):
     """``section Box3D`` (C++ ``new_box3d``).
 
-    Handler new_box3d. Same as Box2D plus two eccentricity components (passed as eccentricity_a, eccentricity_b).
+    Handler new_box3d. Same as Box2D plus two eccentricity components (passed as eccentricity_y, eccentricity_z).
     """
 
     keyword = "Box3D"
@@ -60,14 +60,14 @@ class Box3D(Section):
     thickness: float = Field(description="thickness")
     material_tag: int = Field(description="material_tag")
     int_pt: int = Field(default=6, description="int_pt")
-    eccentricity_a: float = Field(default=0.0, description="eccentricity_a")
-    eccentricity_b: float = Field(default=0.0, description="eccentricity_b")
+    eccentricity_y: float = Field(default=0.0, description="eccentricity_y")
+    eccentricity_z: float = Field(default=0.0, description="eccentricity_z")
 
 
 class Cell2D(Section):
     """``section Cell2D`` (C++ ``new_cell2d``).
 
-    Handler new_cell2d. Registered as 'Cell2D' and 'Bar2D', both mapping to new_cell2d; Bar2D is an exact alias producing the identical Cell2D object.
+    Handler new_cell2d. The optional coordinate_y is the cell location relative to the reference axis; Cell2D negates it before storing it as eccentricity, so the sign is opposite to an eccentricity. Registered as 'Cell2D' and 'Bar2D', both mapping to new_cell2d; Bar2D is an exact alias producing the identical Cell2D ob...
     """
 
     keyword = "Cell2D"
@@ -76,7 +76,7 @@ class Cell2D(Section):
     tag: int = Field(description="tag")
     area: float = Field(description="area")
     material_tag: int = Field(description="material_tag")
-    eccentricity: float = Field(default=0.0, description="eccentricity")
+    coordinate_y: float = Field(default=0.0, description="coordinate_y")
 
 
 class Bar2D(Cell2D):
@@ -90,7 +90,7 @@ class Bar2D(Cell2D):
 class Cell3D(Section):
     """``section Cell3D`` (C++ ``new_cell3d``).
 
-    Handler new_cell3d. Registered as 'Cell3D' and 'Bar3D', both mapping to new_cell3d; Bar3D is an exact alias producing the identical Cell3D object.
+    Handler new_cell3d. The optional coordinate_y and coordinate_z give the cell location relative to the reference axis; Cell3D negates them before storing them as eccentricities, so the sign is opposite to eccentricity. Registered as 'Cell3D' and 'Bar3D', both mapping to new_cell3d; Bar3D is an exact alias producing t...
     """
 
     keyword = "Cell3D"
@@ -99,8 +99,8 @@ class Cell3D(Section):
     tag: int = Field(description="tag")
     area: float = Field(description="area")
     material_tag: int = Field(description="material_tag")
-    eccentricity_a: float = Field(default=0.0, description="eccentricity_a")
-    eccentricity_b: float = Field(default=0.0, description="eccentricity_b")
+    coordinate_y: float = Field(default=0.0, description="coordinate_y")
+    coordinate_z: float = Field(default=0.0, description="coordinate_z")
 
 
 class Bar3D(Cell3D):
@@ -114,7 +114,7 @@ class Bar3D(Cell3D):
 class Cell3DOS(Section):
     """``section Cell3DOS`` (C++ ``new_cell3dos``).
 
-    Handler new_cell3dos. area/omega/py/pz are read by ONE get_input(command, area, omega, py, pz) call — all four required together ('A valid parameter is required.'). omega = warping constant, py/pz = shear centre coordinates.
+    Handler new_cell3dos. area/omega/py/pz are read by ONE get_input(command, area, omega, py, pz) call — all four required together ('A valid parameter is required.'). omega = warping constant, py/pz = shear centre coordinates. The optional coordinate_y and coordinate_z give the cell location relative to the reference ...
     """
 
     keyword = "Cell3DOS"
@@ -125,8 +125,8 @@ class Cell3DOS(Section):
     py: float = Field(description="py")
     pz: float = Field(description="pz")
     material_tag: int = Field(description="material_tag")
-    eccentricity_a: float = Field(default=0.0, description="eccentricity_a")
-    eccentricity_b: float = Field(default=0.0, description="eccentricity_b")
+    coordinate_y: float = Field(default=0.0, description="coordinate_y")
+    coordinate_z: float = Field(default=0.0, description="coordinate_z")
 
 
 class Circle1D(Section):
@@ -336,7 +336,7 @@ class ISection3D(Section):
 class ISection2DC(Section):
     """``section ISection2DC`` (C++ ``new_isection2d``).
 
-    Handler new_isection2d(..., recenter=true). 'C' = recenter: eccentricity is NOT parsed from input; it is computed as barycenter(dim) (elastic centroid of the I profile: -.5*(Af_t*(t_f+ h_w) + Af_b*(t_fb + h_w)) / (Af_t + Af_b + h_w*t_w) with dim(0..5) = [TFW, TFT, BFW, BFT, WH, WT]).
+    Handler new_isection2d(..., recenter=true). 'C' = recenter: eccentricity is NOT parsed from input; it is computed as barycenter(dim) (elastic centroid of the I profile: -.5*(Af_t*(t_f + h_w) - Af_b*(t_fb + h_w)) / (Af_t + Af_b + h_w*t_w) with dim(0..5) = [TFW, TFT, BFW, BFT, WH, WT]).
     """
 
     keyword = "ISection2DC"
@@ -408,7 +408,7 @@ class Rectangle2D(Section):
 class Rectangle3D(Section):
     """``section Rectangle3D`` (C++ ``new_rectangle3d``).
 
-    Handler new_rectangle3d. Two eccentricity components (a, b).
+    Handler new_rectangle3d. Two eccentricity components (eccentricity_y, eccentricity_z).
     """
 
     keyword = "Rectangle3D"
@@ -418,8 +418,8 @@ class Rectangle3D(Section):
     height: float = Field(description="height")
     material_tag: int = Field(description="material_tag")
     int_pt: int = Field(default=6, description="int_pt")
-    eccentricity_a: float = Field(default=0.0, description="eccentricity_a")
-    eccentricity_b: float = Field(default=0.0, description="eccentricity_b")
+    eccentricity_y: float = Field(default=0.0, description="eccentricity_y")
+    eccentricity_z: float = Field(default=0.0, description="eccentricity_z")
 
 
 class TrussSection(Section):
@@ -803,7 +803,7 @@ class US2D(Section):
 class US3D(Section):
     """``section US3D`` (C++ ``new_us3d``).
 
-    Handler new_us3d(..., recenter=false). Same tables/fallback order as US2D but produces ISection3D / Box3D / CircularHollow3D / TSection3D. Shares handler with US3DC (recenter=true): eccentricity_y = barycenter(scale*dim) only in the T-section branch, eccentricity_z stays 0.
+    Handler new_us3d(..., recenter=false). Same tables/fallback order as US2D but produces ISection3D / Box3D / CircularHollow3D / TSection3D. Shares handler with US3DC (recenter=true): eccentricity_y = barycenter(dim * scale) in the catalogue I-shape branch (zero for the doubly symmetric catalogue shapes) and barycente...
     """
 
     keyword = "US3D"
@@ -821,7 +821,7 @@ class US3D(Section):
 class US2DC(Section):
     """``section US2DC`` (C++ ``new_us2d``).
 
-    Handler new_us2d(..., recenter=true). 'C' = recenter. NO eccentricity argument is parsed at all; it is computed as barycenter of the scaled dims only when the designation resolves to a T-section (ustsection); otherwise 0.
+    Handler new_us2d(..., recenter=true). 'C' = recenter. NO eccentricity argument is parsed at all; it is computed as barycenter(dim * scale) for a catalogue I-shape designation (zero for the doubly symmetric catalogue shapes) and barycenter(scale * dim) for a T-section designation; HSS/CHS designations keep 0.
     """
 
     keyword = "US2DC"
@@ -837,7 +837,7 @@ class US2DC(Section):
 class US3DC(Section):
     """``section US3DC`` (C++ ``new_us3d``).
 
-    Handler new_us3d(..., recenter=true). NO eccentricity arguments parsed; barycenter assigned to eccentricity_y only in the T-section branch; eccentricity_z = 0.
+    Handler new_us3d(..., recenter=true). NO eccentricity arguments parsed; barycenter assigned to eccentricity_y for a catalogue I-shape designation (zero for the doubly symmetric catalogue shapes) and for a T-section designation; HSS/CHS designations keep eccentricity_y = 0; eccentricity_z = 0.
     """
 
     keyword = "US3DC"
@@ -940,7 +940,7 @@ class US2DA(Section):
 class US3DA(Section):
     """``section US3DA`` (C++ ``new_us3d``).
 
-    Handler new_us3d(..., recenter=false). Same tables/fallback order as US2D but produces ISection3D / Box3D / CircularHollow3D / TSection3D. Shares handler with US3DC (recenter=true): eccentricity_y = barycenter(scale*dim) only in the T-section branch, eccentricity_z stays 0.
+    Handler new_us3d(..., recenter=false). Same tables/fallback order as US2D but produces ISection3D / Box3D / CircularHollow3D / TSection3D. Shares handler with US3DC (recenter=true): eccentricity_y = barycenter(dim * scale) in the catalogue I-shape branch (zero for the doubly symmetric catalogue shapes) and barycente...
     """
 
     keyword = "US3DA"
@@ -975,7 +975,7 @@ class US2DAC(Section):
 class US3DAC(Section):
     """``section US3DAC`` (C++ ``new_us3d``).
 
-    Handler new_us3d(..., recenter=false). Same tables/fallback order as US2D but produces ISection3D / Box3D / CircularHollow3D / TSection3D. Shares handler with US3DC (recenter=true): eccentricity_y = barycenter(scale*dim) only in the T-section branch, eccentricity_z stays 0.
+    Handler new_us3d(..., recenter=false). Same tables/fallback order as US2D but produces ISection3D / Box3D / CircularHollow3D / TSection3D. Shares handler with US3DC (recenter=true): eccentricity_y = barycenter(dim * scale) in the catalogue I-shape branch (zero for the doubly symmetric catalogue shapes) and barycente...
     """
 
     keyword = "US3DAC"

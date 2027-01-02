@@ -475,7 +475,7 @@
       "# (1) int, unique section tag",
       "# (2) double, area",
       "# (3) int, material tag",
-      "# [4] double, eccentricity, default: 0.0"
+      "# [4] double, y coordinate relative to the reference axis, default: 0.0"
     ],
     "description": "2d reinforcing bar section",
     "prefix": "Bar2D"
@@ -486,8 +486,8 @@
       "# (1) int, unique section tag",
       "# (2) double, area",
       "# (3) int, material tag",
-      "# [4] double, eccentricity along y axis, default: 0.0",
-      "# [5] double, eccentricity along z axis, default: 0.0"
+      "# [4] double, y coordinate relative to the reference axis, default: 0.0",
+      "# [5] double, z coordinate relative to the reference axis, default: 0.0"
     ],
     "description": "3d reinforcing bar section",
     "prefix": "Bar3D"
@@ -740,9 +740,9 @@
     "body": [
       "element C3D20 ${1:(1)} ${2:(2...21)} ${22:(22)} ${23:[23]} ${24:[24]}",
       "# (1) int, unique element tag",
-      "# (2...21) int, eight corner nodes with conventional order",
+      "# (2...21) int, twenty nodes with conventional order",
       "# (22) int, material tag",
-      "# [23] bool string, reduced integration scheme switch, default: true",
+      "# [23] bool string, reduced integration scheme switch, default: false",
       "# [24] bool string, nonlinear geometry switch, default: false"
     ],
     "description": "second order cube/brick",
@@ -765,7 +765,7 @@
       "# (1) int, unique element tag",
       "# (2...9) int, eight corner nodes with conventional order",
       "# (10) int, material tag",
-      "# [11] string, integration scheme, default: 'I'",
+      "# [11] string, integration scheme, default: 'G'",
       "# [12] bool string, nonlinear geometry switch, default: false",
       "# [13] double, hourglassing penalty multiplier, default: 1.0"
     ],
@@ -1172,8 +1172,8 @@
       "# (4) double, py",
       "# (5) double, pz",
       "# (6) int, material tag",
-      "# [7] double, eccentricity along y-axis, default: 0",
-      "# [8] double, eccentricity along z-axis, default: 0"
+      "# [7] double, y coordinate relative to the reference axis, default: 0",
+      "# [8] double, z coordinate relative to the reference axis, default: 0"
     ],
     "description": "3d fibre open section building block",
     "prefix": "Cell3DOS"
@@ -2290,14 +2290,12 @@
   },
   "GCMQ": {
     "body": [
-      "element GCMQI ${1:(1)} ${2:(2...5)} ${6:(6)} ${7:[7]} ${8:[8]}",
-      "element GCMQL ${1:(1)} ${2:(2...5)} ${6:(6)} ${7:[7]} ${8:[8]}",
-      "element GCMQG ${1:(1)} ${2:(2...5)} ${6:(6)} ${7:[7]} ${8:[8]}",
+      "element GCMQ ${1:(1)} ${2:(2...5)} ${6:(6)} ${7:[7]} ${8:[8]}",
       "# (1) int, unique element tag",
       "# (2...5) int, node i, j, k, l",
       "# (6) int, material tag",
       "# [7] double, element thickness, default: 1.0",
-      "# [8] double, objective length, default: -1.0 (disabled)"
+      "# [8] string, integration scheme, default: G"
     ],
     "description": "generalized conforming mixed quadrilateral with drilling dofs",
     "prefix": "GCMQ"

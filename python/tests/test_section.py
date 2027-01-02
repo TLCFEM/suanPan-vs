@@ -20,10 +20,17 @@ from suanpan.section import (
 
 class TestCells:
     def test_cell3d(self):
-        # the optional eccentricities re-parse to zero when omitted
+        # the optional cell coordinates re-parse to zero when omitted
         assert Cell3D(tag=1, area=10.0, material_tag=2).to_commands() == [
             "section Cell3D 1 10 2"
         ]
+        assert Cell3D(
+            tag=1,
+            area=10.0,
+            material_tag=2,
+            coordinate_y=2.5,
+            coordinate_z=-1.5,
+        ).to_commands() == ["section Cell3D 1 10 2 2.5 -1.5"]
 
     def test_cell2d_bar_alias(self):
         # Cell2D == Bar2D in the dispatch table
@@ -43,8 +50,8 @@ class TestCells:
             py=1.0,
             pz=1.0,
             material_tag=2,
-            eccentricity_a=10.0,
-            eccentricity_b=10.0,
+            coordinate_y=10.0,
+            coordinate_z=10.0,
         )
         assert obj.to_commands() == ["section Cell3DOS 1 10 1 1 1 2 10 10"]
 
@@ -120,6 +127,15 @@ class TestPrimitives:
         assert Box3D(
             tag=1, width=1.0, height=2.0, thickness=0.1, material_tag=2
         ).to_commands() == ["section Box3D 1 1 2 0.1 2"]
+        assert Box3D(
+            tag=1,
+            width=1.0,
+            height=2.0,
+            thickness=0.1,
+            material_tag=2,
+            eccentricity_y=0.25,
+            eccentricity_z=-0.5,
+        ).to_commands() == ["section Box3D 1 1 2 0.1 2 6 0.25 -0.5"]
 
     def test_circle1d(self):
         assert Circle1D(tag=1, radius=5.0, material_tag=2).to_commands() == [
